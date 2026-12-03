@@ -4,7 +4,14 @@ import logging
 from zoneinfo import ZoneInfo
 
 from lexinform.errors import ServiceUnavailableError
-from lexinform.models import Bill, CheckAspect, ProcessDetail, PublicationKind, PublicationStatus
+from lexinform.models import (
+    ActInfo,
+    Bill,
+    CheckAspect,
+    ProcessDetail,
+    PublicationKind,
+    PublicationStatus,
+)
 from lexinform.ports import BillRepository, Clock, EliGateway
 from lexinform.services.posting import Poster
 from lexinform.services.tracking_result import TrackingResult
@@ -64,7 +71,7 @@ class ActWatcher:
         act = bill.act
         if act is None or act.entry_into_force is None or detail.eli != act.eli:
             try:
-                fetched = self._eli.get_act(detail.eli)
+                fetched = self.lookup(detail.eli)
             except ServiceUnavailableError:
                 self._repo.record_check(
                     bill.term,
@@ -99,6 +106,9 @@ class ActWatcher:
                     act.display_address,
                     act.entry_into_force,
                 )
+
+    def lookup(self, eli: str) -> ActInfo | None:
+        return self._eli.get_act(eli) if self._eli is not None else None
 
     def remind_in_force(self, result: TrackingResult) -> None:
         """One reply on the day the act enters into force (Warsaw time).

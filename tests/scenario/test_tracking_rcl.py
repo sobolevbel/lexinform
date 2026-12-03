@@ -660,6 +660,48 @@ def _handed_over(project: RclProject, *, rm_number: str | None = "RM-0610-139-26
     )
 
 
+@pytest.mark.parametrize("already_analysed", [False, True])
+def test_redated_rcl_project_whose_old_act_is_in_force_is_silent(already_analysed: bool) -> None:
+    w = World()
+    old = dt.date(2025, 9, 9)
+    project = rcl_project(created=old, rm_number="RM-0610-168-25", status="otwarty")
+    w.add_rcl_project(
+        _moved(
+            project,
+            *project.stages[:6],
+            rcl_stage(14, "Skierowanie projektu ustawy do Sejmu", "reached", modified=old),
+        )
+    )
+    if already_analysed:
+        w.run(max_publish=0)
+        assert w.bill(RCL).analysis is not None
+    druk = summary("1685", project.title, change="2025-09-30").model_copy(
+        update={
+            "document_date": old,
+            "rcl_num": project.rm_number,
+            "eli": ELI,
+            "closure_date": dt.date(2025, 9, 12),
+            "passed": True,
+        }
+    )
+    w.gateway.processes.append(druk)
+    w.gateway.details[druk.number] = detail(druk, START)
+    w.gateway.acts[ELI] = act(entry_into_force=dt.date(2025, 9, 30))
+
+    report = w.run()
+    again = w.run()
+
+    assert (report.linked, again.linked) == (1, 0)
+    assert w.bill(RCL).linked_number == druk.number
+    stored = w.bill(druk.number)
+    assert stored.status is BillStatus.SKIPPED_CLOSED
+    assert stored.act == w.gateway.acts[ELI]
+    assert stored.analysis is None
+    assert [context.number for context in w.llm.contexts] == ([RCL] if already_analysed else [])
+    assert w.publisher.new_bills == [] and w.publisher.updates == []
+    assert w.publication(druk.number, PublicationKind.ACT_PUBLISHED) is None
+
+
 def test_the_sejms_entry_of_a_followed_project_is_told_in_its_thread_and_gets_no_card() -> None:
     """UDER106 (21 Oct 2026): its RPW entry was read again and carded beside the project's card."""
     w = World()

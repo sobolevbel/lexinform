@@ -355,6 +355,7 @@ class Container:
                 workers=self.settings.rcl_concurrency,
                 terms=self.terms,
                 eli=self.gateway,
+                sejm=self.gateway,
             ),
         )
 

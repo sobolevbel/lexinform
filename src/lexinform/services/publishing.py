@@ -48,7 +48,7 @@ from lexinform.services.original_delivery_content import record_original_deliver
 from lexinform.services.predecessors import rcl_predecessor
 from lexinform.services.publications import inherit_card, open_card_edit_ids, send_publication
 from lexinform.services.result_applications import record_secondary_application
-from lexinform.services.sources import fetch_print
+from lexinform.services.sources import fetch_print, print_of_project
 
 log = logging.getLogger(__name__)
 
@@ -198,7 +198,7 @@ class PublishingService:
         for bill in government_first(candidates[:limit]):
             planned = (bill.term, bill.number) in planned_keys
             try:
-                if not planned and self.became_druk(bill) is not None:
+                if not publish and not planned and self.became_druk(bill):
                     continue
             except ServiceUnavailableError as exc:
                 result.failed += 1
@@ -217,14 +217,14 @@ class PublishingService:
                 result.skipped += 1
                 continue
             try:
-                waiting = result.waiting
+                deferred = result.waiting + result.skipped
                 ok = self.publish_bill(bill, result, may_wait=may_wait)
             except ServiceUnavailableError as exc:
                 result.failed += 1
                 result.fatal_error = exc.describe()
                 log.error("aborting publishing phase: %s", result.fatal_error)
                 break
-            if not ok and result.waiting == waiting:
+            if not ok and result.waiting + result.skipped == deferred:
                 result.failed += 1
         return result
 
@@ -323,7 +323,8 @@ class PublishingService:
             PublicationStatus.DISMISSED,
         ):
             return existing.status is PublicationStatus.SENT
-        if existing is None and self.became_druk(bill) is not None:
+        if (existing is None or existing.delivery is None) and self.became_druk(bill):
+            result.skipped += 1
             return False
         if existing is not None and existing.delivery is not None:
             delivery = existing.delivery
@@ -498,25 +499,35 @@ class PublishingService:
             )
         return bill.model_copy(update={"joint": record})
 
-    def became_druk(self, bill: Bill) -> Bill | None:
-        """The druk, or the followed RCL project, that already carries this entry's thread."""
+    def became_druk(self, bill: Bill) -> bool:
+        """Defer a first card when the project and its print can be linked."""
         if bill.status is BillStatus.LINKED:
-            return None
+            return False
         if bill.has_process:
-            return self._threaded_project(bill)
+            return self._threaded_project(bill) is not None
         druk = None
         if bill.rcl is not None and not bill.rcl.is_regulation:
-            if bill.rcl.print_number:
-                druk = self._repo.get(bill.term, bill.rcl.print_number)
-            elif bill.rcl.rm_number:
+            if bill.rcl.rm_number and not bill.rcl.print_number:
                 druk = self._repo.find_print_by_rcl_num(bill.term, bill.rcl.rm_number)
+            number = (
+                druk.number
+                if druk is not None
+                else print_of_project(self._gateway, bill.rcl, bill.term)
+            )
+            if number is not None:
+                if bill.rcl.print_number != number:
+                    self._repo.save_rcl(
+                        bill.term, bill.number, bill.rcl.model_copy(update={"print_number": number})
+                    )
+                log.info("%s is druk %s already: no card of its own", bill.number, number)
+                return True
         elif bill.submission is not None and bill.submission.print_number:
             druk = self._repo.get(bill.term, bill.submission.print_number)
         elif bill.submission is not None and bill.submission.senders_number:
             druk = rcl_predecessor(self._repo, None, bill.submission.senders_number)
         if druk is not None:
             log.info("%s is %s already: no card of its own", bill.number, druk.number)
-        return druk
+        return druk is not None
 
     def _threaded_project(self, druk: Bill) -> Bill | None:
         """The carded RCL project this druk continues, stamped so the RCL watcher links it."""

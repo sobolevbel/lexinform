@@ -32,9 +32,10 @@ from lexinform.models import (
 )
 from lexinform.models.rcl import is_regulation_title, unsupported_project_kind
 from lexinform.models.sejm import POLAND_TZ
-from lexinform.ports import BillRepository, Clock, EliGateway, RclGateway
+from lexinform.ports import BillRepository, Clock, EliGateway, RclGateway, SejmGateway
 from lexinform.services.predecessors import NOT_FOLLOWED
 from lexinform.services.rcl_projects import RclProjectReader, regulation_act
+from lexinform.services.sources import print_of_project
 from lexinform.services.terms import TermResolver
 
 log = logging.getLogger(__name__)
@@ -73,9 +74,11 @@ class RclDiscoveryService:
         workers: int = 1,
         terms: TermResolver | None = None,
         eli: EliGateway | None = None,
+        sejm: SejmGateway | None = None,
     ) -> None:
         self._rcl = rcl
         self._eli = eli
+        self._sejm = sejm
         self._terms = terms
         self._repo = repo
         self._reader = reader
@@ -320,6 +323,8 @@ class RclDiscoveryService:
             if project.rm_number and not project.is_regulation
             else None
         )
+        if druk is None and self._sejm is not None and project.sent_to_sejm:
+            druk = print_of_project(self._sejm, project, term)
         if druk is not None:
             return project.model_copy(update={"print_number": druk})
         if accept_title_hits(self._hits(project, term=0)):

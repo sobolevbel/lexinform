@@ -20,9 +20,11 @@ from lexinform.models import (
     Stage,
     StatusChange,
     diff_stages,
+    is_over,
     observe,
     stage_fingerprint,
 )
+from lexinform.models.sejm import POLAND_TZ
 from lexinform.ports import BillRepository, Clock, SejmGateway
 from lexinform.services.analysis import AnalysisService
 from lexinform.services.analysis_applications import apply_analysis
@@ -122,9 +124,21 @@ class Linker:
                 "analysis": analysis or pre.analysis,
             }
         )
-        print_info = fetch_print(self._gateway, bill)
+        threaded = card is not None and card.status is PublicationStatus.SENT
+        closed = False
+        if pre.rcl is not None and not threaded:
+            act = own.act if own is not None and detail.eli else None
+            if detail.eli and (
+                act is None or act.eli != detail.eli or act.entry_into_force is None
+            ):
+                act = self._acts.lookup(detail.eli)
+            bill = bill.model_copy(update={"act": act})
+            closed = is_over(
+                bill.model_copy(update={"rcl": None}), today=now.astimezone(POLAND_TZ).date()
+            )
+        print_info = None if closed else fetch_print(self._gateway, bill)
         change = None
-        if card is not None and card.status is PublicationStatus.SENT:
+        if threaded:
             changed = False
             if not read:
                 bill, changed = self._reanalyze_print(bill, detail, print_info, result)
@@ -138,12 +152,21 @@ class Linker:
                 stages,
                 now=now,
                 status=status,
-                read=read,
+                read=read or closed,
                 silenced=own is not None and own.last_error == SILENCED_BY_OPERATOR,
             )
             # Saving an analysis resets the status and the generation, so a pending batch too.
-            if bill.analysis is not None and not read:
+            if closed:
+                self._repo.set_status(
+                    bill.term,
+                    bill.number,
+                    BillStatus.SKIPPED_CLOSED,
+                    reason="the process ended before its first card",
+                )
+            elif bill.analysis is not None and not read:
                 apply_analysis(self._repo, bill.term, bill.number, bill.analysis, now=now)
+            if bill.act is not None and bill.act.eli == detail.eli:
+                self._repo.save_act(bill.term, bill.number, bill.act)
             if bill.authors is not None:
                 self._repo.save_authors(bill.term, bill.number, bill.authors)
             if card is not None and card.status is PublicationStatus.SENT:
