@@ -8031,7 +8031,7 @@ INSERT INTO "commands" VALUES(79370167,'-1004460742180',861,'/digest publish ref
 📣 Публикация: <a href="https://t.me/lex_inform_pl/201">сообщение 201</a>
 
 2026-W47 posted to the channel',0,0);
-INSERT INTO "commands" VALUES(79370169,'-1004460742180',915,'/digest publish ref=2026-W49','2026-12-06T17:54:12.803186+00:00',NULL,'digest (message 242): 2026-W49 posted to the channel','2026-12-06T17:56:28+00:00','{"update_id":79370169,"chat_id":"-1004460742180","message_id":915,"text":"/digest publish ref=2026-W49","received_at":"2026-12-06T17:54:12.803186Z","actor_id":352346680,"author_signature":null,"acknowledgement_id":null,"run_requested":false}','https://github.com/sobolevbel/lexinform/actions/runs/47681930310',NULL,NULL,NULL,'🗞 <b>Дайджест</b> · <code>/digest publish ref=2026-W49</code>
+INSERT INTO "commands" VALUES(79370169,'-1004460742180',915,'/digest publish ref=2026-W49','2026-12-06T17:54:12.803186+00:00','2026-12-06T17:56:35+00:00','digest (message 242): 2026-W49 posted to the channel','2026-12-06T17:56:28+00:00','{"update_id":79370169,"chat_id":"-1004460742180","message_id":915,"text":"/digest publish ref=2026-W49","received_at":"2026-12-06T17:54:12.803186Z","actor_id":352346680,"author_signature":null,"acknowledgement_id":null,"run_requested":false}','https://github.com/sobolevbel/lexinform/actions/runs/47681930310',NULL,NULL,NULL,'🗞 <b>Дайджест</b> · <code>/digest publish ref=2026-W49</code>
 
 <code>/request 79370169</code>
 
