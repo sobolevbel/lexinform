@@ -192,10 +192,12 @@ class DailyPipeline:
                 self._repo.begin()
             run_id = self._repo.start_run(report)
             trace.enter_context(log_context(run_id=run_id))
-            report.term = self._resolve_term(opts, report)
-            if report.term is not None:
+            collect_only = opts.mode is RunMode.COLLECT and not opts.discover
+            if not collect_only:
+                report.term = self._resolve_term(opts, report)
+            if collect_only or report.term is not None:
                 log.info(
-                    "run started (mode=%s, since=%s, term=%d)",
+                    "run started (mode=%s, since=%s, term=%s)",
                     report.mode,
                     report.since.isoformat(),
                     report.term,
@@ -304,7 +306,9 @@ class DailyPipeline:
         report.errors.append(message)
         return None
 
-    def _execute(self, opts: RunOptions, current: int, since: datetime, report: RunReport) -> None:
+    def _execute(
+        self, opts: RunOptions, current: int | None, since: datetime, report: RunReport
+    ) -> None:
         """The phases of a run, in the order they depend on each other."""
         self._report_stale_publications(report)
         self._prune_runs()
@@ -336,7 +340,7 @@ class DailyPipeline:
             log.info("%d run record(s) older than %s removed", pruned, self._runs_retention)
 
     def _run_phases(
-        self, opts: RunOptions, current: int, since: datetime, report: RunReport
+        self, opts: RunOptions, current: int | None, since: datetime, report: RunReport
     ) -> None:
         """New bills come from the current Sejm; the queues and the tracking are not scoped to a
         term, because every row carries its own.
@@ -354,31 +358,32 @@ class DailyPipeline:
                 f"{len(uncertain)} batch submission(s) uncertain: "
                 f"{', '.join(uncertain[:10])}; use lexinform batch-intents"
             )
-        previous = [term for term in self._repo.known_terms() if term < current]
-        if previous:
-            self._phase(
-                report, "end of term", lambda: self._close_terms(previous, current, opts, report)
-            )
+        if current is not None:
+            previous = [term for term in self._repo.known_terms() if term < current]
+            if previous:
+                self._phase(
+                    report,
+                    "end of term",
+                    lambda: self._close_terms(previous, current, opts, report),
+                )
         if opts.commands and self._commands is not None:
             self._phase(report, "commands", lambda: self._handle_commands(opts, report))
-        if opts.discover:
+        if opts.discover and current is not None:
             self._phase(report, "discovery", lambda: self._discover(current, since, report))
-        # The register names projects the RCL listing does not show as changed; the RCL phase
-        # takes them, so that a gov.pl outage costs RCL nothing and an RCL outage costs the
-        # register nothing.
-        named_by_register: list[int] = []
-        if opts.discover and opts.wykaz and self._wykaz_discovery is not None:
-            self._phase(
-                report,
-                "wykaz discovery",
-                lambda: named_by_register.extend(self._discover_wykaz(current, since, report)),
-            )
-        if opts.discover and opts.rcl and self._rcl_discovery is not None:
-            self._phase(
-                report,
-                "rcl discovery",
-                lambda: self._discover_rcl(current, since, report, named_by_register),
-            )
+            # The register names projects that are absent from the RCL listing of changed projects.
+            named_by_register: list[int] = []
+            if opts.wykaz and self._wykaz_discovery is not None:
+                self._phase(
+                    report,
+                    "wykaz discovery",
+                    lambda: named_by_register.extend(self._discover_wykaz(current, since, report)),
+                )
+            if opts.rcl and self._rcl_discovery is not None:
+                self._phase(
+                    report,
+                    "rcl discovery",
+                    lambda: self._discover_rcl(current, since, report, named_by_register),
+                )
         if self._text_prefilter is not None:
             self._phase(report, "text prefilter", lambda: self._prefilter_text(opts, report))
         # After the text prefilter, because what it promotes is exactly what is still missing a

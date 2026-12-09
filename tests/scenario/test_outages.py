@@ -9,7 +9,7 @@ import pytest
 
 from lexinform.adapters.sejm_api import SejmApiClient
 from lexinform.errors import LlmUnavailableError, SejmApiUnavailableError
-from lexinform.models import BillStatus, PublicationStatus
+from lexinform.models import BillStatus, PublicationStatus, RunMode
 from tests.harness import RPW, TERM, World, submission, submission_url
 
 
@@ -23,6 +23,23 @@ def test_sejm_api_down_during_discovery_is_reported_not_raised() -> None:
     assert report.sejm_discovery_unavailable
     assert report.errors == ["discovery: Sejm API unavailable: iter_processes: connection refused"]
     assert w.notifier.calls[-1][0] is report
+
+
+def test_collect_applies_a_finished_batch_without_resolving_the_current_term() -> None:
+    w = World(batch=True)
+    w.add_bill("3039", "Projekt ustawy o cudzoziemcach")
+    w.run(rcl=False)
+    assert w.bill("3039").status is BillStatus.BATCH_PENDING
+    w.batch.resolve()
+    w.gateway.calls.clear()
+    w.gateway.outages.add("list_terms")
+
+    report = w.run(mode=RunMode.COLLECT, discover=False, term=None, rcl=False, wykaz=False)
+
+    assert report.ok
+    assert "list_terms" not in w.gateway.calls
+    assert w.bill("3039").status is BillStatus.ANALYZED
+    assert report.published == 1
 
 
 def test_bills_discovery_continues_when_processes_return_503(
