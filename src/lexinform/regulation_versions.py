@@ -5,7 +5,7 @@ import re
 from hashlib import sha256
 
 from lexinform.document_versions import VersionComparison, draft_version, version_date
-from lexinform.law_technical import DECORATED_PAGE
+from lexinform.law_technical import DECORATED_PAGE, STAMP, signed_stamp
 
 _HEADING = re.compile(r"(?im)^[ \t]*r\s*o\s*z\s*p\s*o\s*r\s*z\s*ą\s*d\s*z\s*e\s*n\s*i\s*e\s*$")
 _TITLE = re.compile(
@@ -14,7 +14,13 @@ _TITLE = re.compile(
     re.S | re.I | re.M,
 )
 _DRAFT_MARKER = re.compile(r"\bp\s*r\s*o\s*j\s*e\s*k\s*t\b|\b(?:wersja|etap)\b", re.I)
+_DRAFT_LABEL = re.compile(r"Projekt[ \t]+z[ \t]+dnia[ \t]+([^\n]+)", re.I)
 _NOTE = re.compile(r"\[przypis ([^:\]\s]+): (.*?)\]", re.S)
+_REPEATED_ISSUER_NOTE = re.compile(_NOTE.pattern + r"[ \t]+\1\)(?=[ \t]*$)", re.S | re.M)
+_STAMP_OFFICE_WRAP = re.compile(
+    r"(?m)^(?P<office>(?:Zastępca )?[Dd]yrektor(?:a)? [^\n]+)\n[ \t]*"
+    r"(?=w (?:[A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+[ \t]*){1,5}$)"
+)
 _NOTE_START = re.compile(r"^\s*(?:\d{1,2})?\)\s*")
 _CHARS = str.maketrans({"–": "-", "—": "-", "‑": "-", "−": "-", "\u00ad": "", "\u00a0": " "})
 type TextKey = tuple[str, tuple[str, ...]]
@@ -68,6 +74,29 @@ def regulation_version(text: str) -> dt.date | None:
     return version_date(title["date"])
 
 
+def _comparison_text(text: str, *, ignore_draft_label: bool) -> str:
+    text = _layout(text)
+    if (stamp := STAMP.search(text)) and signed_stamp(
+        _STAMP_OFFICE_WRAP.sub(r"\g<office> ", stamp.group())
+    ):
+        text = text[: stamp.start()]
+    heading = _HEADING.search(text[:1200])
+    if heading is None:
+        return text
+    prefix = text[: heading.start()]
+    if (
+        ignore_draft_label
+        and (label := _DRAFT_LABEL.fullmatch(prefix.strip()))
+        and version_date(label[1]) is not None
+    ):
+        prefix = ""
+    after_heading = text[heading.end() :]
+    if title := _TITLE.match(after_heading[:6000]):
+        issuer = _REPEATED_ISSUER_NOTE.sub(r"[przypis \1: \2]", title["issuer"])
+        after_heading = issuer + after_heading[title.end("issuer") :]
+    return prefix + heading.group() + after_heading
+
+
 def _identity(text: str, definitions: dict[str, str]) -> tuple[TextKey, tuple[TextKey, ...]]:
     notes: list[TextKey] = []
     markers: dict[str, str] = {}
@@ -80,7 +109,7 @@ def _identity(text: str, definitions: dict[str, str]) -> tuple[TextKey, tuple[Te
         notes.append(key)
         return reference(key)
 
-    text = _NOTE.sub(word_note, _layout(text))
+    text = _NOTE.sub(word_note, text)
     if not notes:
         for chars, content in definitions.items():
             pattern = re.compile(
@@ -131,5 +160,10 @@ def compare_regulation_versions(
         for match in _NOTE.finditer(texts[i])
         if len(content := _NOTE_START.sub("", match[2]).strip()) >= 30
     }
-    identities = {_identity(texts[i], definitions) for i in indices}
+    distinct_dates = {dates[i] for i in indices}
+    optional_draft_label = len(distinct_dates) == 2 and None in distinct_dates
+    identities = {
+        _identity(_comparison_text(texts[i], ignore_draft_label=optional_draft_label), definitions)
+        for i in indices
+    }
     return VersionComparison(indices, indices if len(identities) == 1 else (), date_filter)

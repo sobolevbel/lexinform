@@ -46,6 +46,27 @@ def test_regulation_layout_and_note_placement_do_not_create_competing_drafts() -
     assert selected.comparison.matching_indices == (0, 1)
 
 
+def test_missing_draft_label_in_one_copy_does_not_make_another_edition() -> None:
+    undated = TEXT.split("\n", 1)[1]
+
+    assert isinstance(choose(TEXT, undated), SelectedCandidate)
+    assert isinstance(choose(TEXT, undated.replace("200,50", "300,50")), AmbiguousCandidates)
+
+
+def test_issuer_note_duplicate_and_editorial_signature_are_technical() -> None:
+    pdf = (
+        TEXT.replace("MINISTRA\n", "MINISTRA 1)\n")
+        + f"1) {NOTE}\n"
+        + "ZA ZGODNOŚĆ POD WZGLĘDEM PRAWNYM,\nLEGISLACYJNYM I REDAKCYJNYM\n"
+        + "Anna Nowak\nDyrektor Departamentu Prawnego\nw Głównym Inspektoracie Sanitarnym\n"
+    )
+    word = TEXT.replace("MINISTRA\n", f"MINISTRA [przypis 1: 1) {NOTE}] 1)\n")
+
+    assert isinstance(choose(pdf, word), SelectedCandidate)
+    assert isinstance(choose(pdf + "§ 3. Opłata wynosi 70 zł.\n", word), AmbiguousCandidates)
+    assert isinstance(choose(pdf, word.replace("] 1)", "] 2)")), AmbiguousCandidates)
+
+
 @pytest.mark.parametrize(
     ("before", "after"),
     [
