@@ -206,6 +206,27 @@ def test_signing_archive_replaces_the_draft_only_with_one_identifiable_edition(
         assert world.run().reanalyzed == 0
 
 
+def test_explicit_signing_document_takes_precedence_over_the_prior_stage() -> None:
+    world = World(extractor=extractor())
+    draft = rcl_document(8231, "Projekt rozporządzenia.docx")
+    signing = rcl_document(8232, "Projekt rozporządzenia (Do podpisu).docm")
+    first = rcl_stage(12, "Opiniowanie", "reached", rcl_folder(84, "Projekt", draft))
+    latest = rcl_stage(14, "Skierowanie projektu do podpisu ministra", "active").model_copy(
+        update={"loose_documents": (signing,)}
+    )
+    world.add_rcl_project(rcl_project(title=TITLE, stages=(first, latest)))
+    world.rcl.files[draft.url] = docx(DATED_TEXT)
+    unsigned_heading = DATED_TEXT.split("\n", 1)[1]
+    world.rcl.files[signing.url] = docx(unsigned_heading.replace("200,50", "300,50"))
+
+    report = world.run()
+
+    assert report.text_prefilter_ambiguous == 0
+    analysis = world.bill(RCL).analysis
+    assert analysis is not None, "the current official source was analyzed"
+    assert analysis.source_url == signing.url
+
+
 def test_regulation_archive_keeps_its_normative_annex() -> None:
     world = World(extractor=extractor())
     draft = rcl_document(8231, "Projekt rozporządzenia.zip")

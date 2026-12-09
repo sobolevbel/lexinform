@@ -22,6 +22,14 @@ _STAMP_OFFICE_WRAP = re.compile(
     r"(?=w (?:[A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+[ \t]*){1,5}$)"
 )
 _NOTE_START = re.compile(r"^\s*(?:\d{1,2})?\)\s*")
+_SPLIT_DATE_YEAR = re.compile(
+    r"(\b(?:stycznia|lutego|marca|kwietnia|maja|czerwca|lipca|sierpnia|"
+    r"września|października|listopada|grudnia)[ \t]+20)[ \t]+(\d{2})(?=[ \t]+r\.)",
+    re.IGNORECASE,
+)
+_SPLIT_MONTH_COUNT = re.compile(
+    r"(\bna[ \t]+okres[ \t]+[1-9])[ \t]+(\d)(?=\s+miesięcy\b)", re.IGNORECASE
+)
 _CHARS = str.maketrans({"–": "-", "—": "-", "‑": "-", "−": "-", "\u00ad": "", "\u00a0": " "})
 type TextKey = tuple[str, tuple[str, ...]]
 
@@ -30,7 +38,9 @@ def _layout(text: str) -> str:
     text = text.translate(_CHARS).replace("\f", "\n")
     text = DECORATED_PAGE.sub("", text)
     text = re.sub(r"([^\W\d_])-\s*\n\s*([^\W\d_])", r"\1\2", text)
-    return re.sub(r"\b(z\s+)(20\d)[ \t]+(\d)(?=\s+r\.)", r"\1\2\3", text)
+    text = re.sub(r"\b(z\s+)(20\d)[ \t]+(\d)(?=\s+r\.)", r"\1\2\3", text)
+    text = _SPLIT_DATE_YEAR.sub(r"\1\2", text)
+    return _SPLIT_MONTH_COUNT.sub(r"\1\2", text)
 
 
 def _key(text: str) -> TextKey:

@@ -1,5 +1,6 @@
 import re
 from collections.abc import Iterator, Sequence
+from dataclasses import dataclass
 from xml.etree import ElementTree as ET
 
 from lexinform.models.documents import WordTextBlock, WordTextExtraction
@@ -16,8 +17,17 @@ def _value(node: ET.Element, name: str) -> str:
     return child.get(_NS + "val", "") if child is not None else ""
 
 
-def _numbering_levels(root: ET.Element) -> dict[tuple[str, int], tuple[int, str]]:
-    levels: dict[tuple[str, int], tuple[int, str]] = {}
+@dataclass(frozen=True)
+class _NumberingLevel:
+    start: int
+    style: str
+    pattern: str
+    suffix: str
+    restarts_at_section: bool
+
+
+def _numbering_levels(root: ET.Element) -> dict[tuple[str, int], _NumberingLevel]:
+    levels: dict[tuple[str, int], _NumberingLevel] = {}
     abstracts = {
         node.get(_NS + "abstractNumId", ""): node for node in root.findall(_NS + "abstractNum")
     }
@@ -44,7 +54,17 @@ def _numbering_levels(root: ET.Element) -> dict[tuple[str, int], tuple[int, str]
             start = _value(override, "startOverride") if override is not None else ""
             start = start or _value(level, "start")
             if start.isascii() and start.isdecimal() and len(start) <= 6:
-                levels[(identity, index)] = (int(start), style)
+                levels[(identity, index)] = _NumberingLevel(
+                    int(start),
+                    style,
+                    pattern,
+                    _value(level, "suff"),
+                    abstract.get(
+                        "{http://schemas.microsoft.com/office/word/2012/wordml}restartNumberingAfterBreak",
+                        "0",
+                    )
+                    not in ("0", "false"),
+                )
     return levels
 
 
@@ -60,7 +80,7 @@ def _walk(
 
 
 def _paragraph_numbers(
-    body: ET.Element, levels: dict[tuple[str, int], tuple[int, str]]
+    body: ET.Element, levels: dict[tuple[str, int], _NumberingLevel]
 ) -> dict[tuple[int, ...], str]:
     labels: dict[tuple[int, ...], str] = {}
     counters: dict[tuple[str, int], int] = {}
@@ -83,13 +103,12 @@ def _paragraph_numbers(
                 parents.pop(identity, None)
                 counters.pop((identity, 1), None)
             continue
-        start, style = definition
-        number = counters.get(key, start)
+        number = counters.get(key, definition.start)
         counters[key] = number + 1
-        if style == "decimal":
+        if definition.style == "decimal":
             label = str(number)
         elif 1 <= number <= 26:
-            label = chr(ord("a" if style == "lowerLetter" else "A") + number - 1)
+            label = chr(ord("a" if definition.style == "lowerLetter" else "A") + number - 1)
         else:
             continue
         if index == 0:
@@ -99,6 +118,53 @@ def _paragraph_numbers(
         elif identity in parents:
             labels[address] = f"{parents[identity]}/{label}"
     return labels
+
+
+def word_body_list_prefixes(
+    body: ET.Element, numbering: ET.Element, styles: ET.Element | None
+) -> dict[ET.Element, str]:
+    """Recover explicit alphabetic paragraph labels when the counter is witnessed in the body."""
+    levels = _numbering_levels(numbering)
+    inherited = (
+        {child.get(_NS + "val", "") for child in styles.iter(_NS + "numId")}
+        if styles is not None
+        else set()
+    )
+    eligible = {
+        identity
+        for (identity, level), definition in levels.items()
+        if level == 0
+        and definition.style in ("lowerLetter", "upperLetter")
+        and definition.pattern in ("%1)", "%1.")
+        and definition.suffix in ("", "tab", "space")
+        and not definition.restarts_at_section
+        and identity not in inherited
+    }
+    if not eligible:
+        return {}
+    paragraphs: list[tuple[ET.Element, tuple[int, ...], str]] = []
+    for node, path in _walk(body):
+        if node.tag != _NS + "p":
+            continue
+        props = node.find(f"{_NS}pPr/{_NS}numPr")
+        if props is None or (identity := _value(props, "numId")) not in eligible:
+            continue
+        if len(path) != 1 or _value(props, "ilvl") not in ("", "0") or len(props) > 2:
+            eligible.discard(identity)
+            continue
+        paragraphs.append((node, path, identity))
+    numbers = _paragraph_numbers(body, levels)
+    return {
+        paragraph: levels[(identity, 0)].pattern.replace("%1", label) + " "
+        for paragraph, path, identity in paragraphs
+        if identity in eligible
+        and (label := numbers.get(path))
+        and not any(
+            node.tag == _NS + "lastRenderedPageBreak"
+            or (node.tag == _NS + "br" and node.get(_NS + "type") == "page")
+            for node in paragraph.iter()
+        )
+    }
 
 
 def bind_consultation_rows(

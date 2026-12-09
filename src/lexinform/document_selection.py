@@ -19,21 +19,23 @@ from lexinform.models.documents import (
 from lexinform.sections import PAGE_BREAK, document_kind, trim_print
 from lexinform.text_projection import SourcePiece, TextProjection, project_pieces
 
-DOCUMENT_SELECTION_POLICY_VERSION = "document-selection-v31"
-REGULATION_SELECTION_POLICY_VERSION = "regulation-selection-v4"
+DOCUMENT_SELECTION_POLICY_VERSION = "document-selection-v32"
+REGULATION_SELECTION_POLICY_VERSION = "regulation-selection-v5"
 SUPERSEDED_SELECTION_POLICIES = frozenset(
     {
         "document-selection-v24",
+        "document-selection-v31",
         "regulation-selection-v1",
         "regulation-selection-v2",
         "regulation-selection-v3",
+        "regulation-selection-v4",
     }
 )
 RCL_AMENDMENT_ARCHIVE_POLICY_VERSION = "document-selection-v25"
 ARCHIVE_EDITION_DIRECTORY_POLICY_VERSION = "document-selection-v27"
 RCL_COMMENT_TABLE_AMENDMENT_POLICY_VERSION = "document-selection-v28"
 ARCHIVE_UNREADABLE_EDITION_POLICY_VERSION = "document-selection-v29"
-ARCHIVE_TEXT_CONFLICT_POLICY_VERSION = "document-selection-v31"
+ARCHIVE_TEXT_CONFLICT_POLICY_VERSION = DOCUMENT_SELECTION_POLICY_VERSION
 
 RCL_RESUBMISSION_POLICY_VERSION = "rcl-resubmitted-proposal-v1"
 

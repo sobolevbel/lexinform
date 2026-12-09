@@ -45,7 +45,11 @@ from lexinform.adapters.odt_table_capture import capture_odt_tables
 from lexinform.adapters.word_block_copies import PlainWordCopies, current_plain_word_copies
 from lexinform.adapters.word_field_ranges import WordFieldExtraction, WordFieldRanges
 from lexinform.adapters.word_grid_capture import capture_word_grid_merges
-from lexinform.adapters.word_review_rows import bind_consultation_rows, consultation_word_rows
+from lexinform.adapters.word_review_rows import (
+    bind_consultation_rows,
+    consultation_word_rows,
+    word_body_list_prefixes,
+)
 from lexinform.archive_policy_capture import native_archive_policy_sink
 from lexinform.document_candidates import select_document_parts
 from lexinform.extraction_records import (
@@ -265,6 +269,16 @@ class _WordNoteOrigins:
         )
 
 
+def _optional_word_xml(archive: zipfile.ZipFile, path: str) -> ET.Element | None:
+    if path not in archive.namelist():
+        return None
+    with suppress(KeyError, ET.ParseError, ValueError):
+        content = _read_xml(archive, path)
+        if not _declares_entities(content):
+            return ET.fromstring(content)
+    return None
+
+
 class DocxTextExtractor:
     """Paragraphs of `word/document.xml`, tables as tab-separated rows, `\\f` at page breaks."""
 
@@ -294,12 +308,7 @@ class DocxTextExtractor:
             return extraction, ()
         with _physical_zip(data) as archive:
             xml = _read_xml(archive, "word/document.xml")
-            numbering = None
-            if "word/numbering.xml" in archive.namelist():
-                with suppress(ET.ParseError, ValueError):
-                    definition = _read_xml(archive, "word/numbering.xml")
-                    if not _declares_entities(definition):
-                        numbering = ET.fromstring(definition)
+            numbering = _optional_word_xml(archive, "word/numbering.xml")
         return extraction, consultation_word_rows(extraction, ET.fromstring(xml), numbering)
 
     def consultation_row_spans(self, data: bytes, text: str) -> tuple[ConsultationRow, ...]:
@@ -496,6 +505,12 @@ class DocxTextExtractor:
         structure = current_word_structure()
         with _physical_zip(data) as archive:
             xml = _read_xml(archive, "word/document.xml")
+            numbering = _optional_word_xml(archive, "word/numbering.xml")
+            styles = None
+            if numbering is not None and "word/styles.xml" in archive.namelist():
+                styles = _optional_word_xml(archive, "word/styles.xml")
+                if styles is None:
+                    numbering = None
             notes: dict[str, str] = {}
             for name, tag in (("footnotes", "footnote"), ("endnotes", "endnote")):
                 path: NotePartName = (
@@ -568,6 +583,8 @@ class DocxTextExtractor:
             projection=projection,
             origins=origins,
             fields=fields,
+            numbering=numbering,
+            styles=styles,
         )
         if state == "read" and blocks is not None and grid_tables is not None:
             with suppress(Exception):
@@ -583,6 +600,8 @@ def _wordml_text(
     projection: list[str] | None = None,
     origins: _WordNoteObserver | None = None,
     fields: WordFieldRanges | None = None,
+    numbering: ET.Element | None = None,
+    styles: ET.Element | None = None,
 ) -> str:
     """The legacy body view of a supported WordprocessingML document element."""
     namespace, local = _split_tag(root.tag)
@@ -598,6 +617,8 @@ def _wordml_text(
         return ""
     if fields is not None:
         fields.classify(body, f"{{{namespace}}}")
+    if numbering is not None:
+        reader.list_prefixes = word_body_list_prefixes(body, numbering, styles)
     path = (
         (next(index for index, child in enumerate(root) if child is body),)
         if blocks is not None or origins is not None
@@ -841,6 +862,7 @@ class _WordMl:
         fields: WordFieldRanges | None = None,
     ) -> None:
         self._fields = fields
+        self.list_prefixes: dict[ET.Element, str] = {}
         self._plain_copies = current_plain_word_copies()
         self._origins = origins
         self._ns = f"{{{namespace}}}"
@@ -1041,7 +1063,8 @@ class _WordMl:
         path: tuple[int, ...] | None = None,
         structure_path: tuple[int, ...] | None = None,
     ) -> str:
-        parts: list[str] = []
+        prefix = self.list_prefixes.get(p)
+        parts = [prefix] if prefix is not None else []
         self._inline(
             p,
             parts,

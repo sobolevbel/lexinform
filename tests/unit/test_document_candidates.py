@@ -39,6 +39,22 @@ WHOLE_ACT = PAGE_BREAK.join(
 COVERAGE_LOSS = "text page coverage differs from the PDF page count"
 
 
+def test_eu_gazette_spacing_preserves_the_publication_reference() -> None:
+    base = BILL + (
+        "Art. 2. Stosuje się rozporządzenie dotyczące przyjmowania wniosków "
+        "i wydawania zezwoleń na pobyt. W treści odesłania wskazuje się "
+        "rozporządzenie (Dz. Urz. UE L 2024/2803 z 11.11.2024) oraz "
+        "rozporządzenie (Dz. Urz. UE L 62 z 08.03.2017). "
+        "Kolejny termin wynosi 12 dni od dnia doręczenia decyzji."
+    )
+    split = base.replace("2024/2803", "2024 /2803").replace("62 z 08.03", "6 2 z 08. 03")
+
+    assert comparable_versions([base, split]) == (0, 1)
+    assert comparable_versions([base, split.replace("6 2", "6 3")]) == ()
+    assert comparable_versions([base, split.replace("11.11.2024", "12.11.2024")]) == ()
+    assert comparable_versions([base, split.replace("12 dni", "1 2 dni")]) == ()
+
+
 def test_archive_composition_keeps_annexes_and_support_from_the_selected_occurrence() -> None:
     physical = ExtractedParts(
         input_sha256="a" * 64,

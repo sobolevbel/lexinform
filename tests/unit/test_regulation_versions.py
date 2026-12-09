@@ -127,6 +127,24 @@ def test_only_a_split_year_in_the_date_formula_is_normalised() -> None:
     assert isinstance(choose(TEXT, TEXT.replace("200,50", "200 50")), AmbiguousCandidates)
 
 
+def test_pdf_spacing_in_calendar_year_and_month_count_preserves_values() -> None:
+    first = TEXT.replace(
+        "Rozporządzenie wchodzi",
+        "Zezwolenie jest wydawane na okres 12 miesięcy zgodnie z ustawą z dnia "
+        "5 listopada 2015 r. Rozporządzenie wchodzi",
+    )
+    formatted = first.replace("okres 12", "okres 1 2").replace("listopada 2015", "listopada 20 15")
+
+    assert isinstance(choose(first, formatted), SelectedCandidate)
+    assert isinstance(
+        choose(first, formatted.replace("1 2 miesięcy", "1 3 miesięcy")), AmbiguousCandidates
+    )
+    assert isinstance(choose(first, formatted.replace("20 15 r.", "20 16 r.")), AmbiguousCandidates)
+    assert isinstance(
+        choose(first, formatted.replace("1 2 miesięcy", "1,2 miesięcy")), AmbiguousCandidates
+    )
+
+
 def test_an_archive_with_real_concurrent_regulation_variants_stays_ambiguous() -> None:
     selected = select_regulation_archive(
         DocumentSelection(

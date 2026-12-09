@@ -161,6 +161,10 @@ class RclStage(BaseModel):
         return "do sejmu" in self.name.lower()
 
     @property
+    def is_signature_referral(self) -> bool:
+        return self.name.casefold().startswith("skierowanie projektu do podpisu")
+
+    @property
     def is_legal_commission(self) -> bool:
         return "komisja prawnicza" in self.name.lower()
 
@@ -406,8 +410,7 @@ class RclProject(BaseModel):
     def stage_documents(self, stage: RclStage) -> tuple[RclDocument, ...]:
         current = self.current_stage
         if (current is not None and current.id == stage.id and current.is_legal_commission) or (
-            self.is_regulation
-            and stage.name.casefold().startswith("skierowanie projektu do podpisu")
+            self.is_regulation and stage.is_signature_referral
         ):
             return stage.project_documents(regulation=self.is_regulation)
         return stage.documents("project")

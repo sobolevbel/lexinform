@@ -20,7 +20,7 @@ from tests.fakes import FakeTextExtractor
 _NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
 
 
-def _docx(body_xml: str) -> bytes:
+def _docx(body_xml: str, *, numbering: str = "") -> bytes:
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
         archive.writestr("[Content_Types].xml", "<Types/>")
@@ -28,7 +28,40 @@ def _docx(body_xml: str) -> bytes:
             "word/document.xml",
             f'<?xml version="1.0"?><w:document {_NS}><w:body>{body_xml}</w:body></w:document>',
         )
+        if numbering:
+            archive.writestr("word/numbering.xml", f"<w:numbering {_NS}>{numbering}</w:numbering>")
     return buffer.getvalue()
+
+
+def test_explicit_lettered_lists_retain_labels_in_text_and_blocks() -> None:
+    def paragraph(name: str, *, identity: int) -> str:
+        return (
+            f'<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="{identity}"/>'
+            f"</w:numPr></w:pPr><w:r><w:t>{name}</w:t></w:r></w:p>"
+        )
+
+    data = _docx(
+        paragraph("Pierwszy", identity=55)
+        + "<w:del>"
+        + paragraph("Usunięty", identity=55)
+        + "</w:del>"
+        + paragraph("Drugi", identity=55)
+        + paragraph("Osobna lista", identity=58),
+        numbering=(
+            '<w:abstractNum w:abstractNumId="50"><w:lvl w:ilvl="0">'
+            '<w:start w:val="1"/><w:numFmt w:val="lowerLetter"/><w:lvlText w:val="%1)"/>'
+            '</w:lvl></w:abstractNum><w:num w:numId="55"><w:abstractNumId w:val="50"/></w:num>'
+            '<w:num w:numId="58"><w:abstractNumId w:val="50"/>'
+            '<w:lvlOverride w:ilvl="0"><w:startOverride w:val="3"/></w:lvlOverride></w:num>'
+        ),
+    )
+    extractor = DocxTextExtractor()
+
+    text = extractor.extract(data)
+    blocks = extractor.extract_blocks(data)
+
+    assert text == "a) Pierwszy\nb) Drugi\nc) Osobna lista"
+    assert blocks.legacy_text == text
 
 
 def test_paragraphs_tables_and_page_breaks_become_plain_text() -> None:

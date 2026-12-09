@@ -525,7 +525,14 @@ class RclTextSource:
                 or "autopoprawka" in d.name.casefold()
             )
         )
-        if any(doc.id == main.id for doc in stage.loose_documents or ()):
+        submitted_for_signature = (
+            project.is_regulation
+            and stage.is_signature_referral
+            and re.search(r"\(\s*do podpisu\s*\)(?:\.[a-z]+)?\s*$", main.name, re.IGNORECASE)
+        )
+        if not submitted_for_signature and any(
+            doc.id == main.id for doc in stage.loose_documents or ()
+        ):
             filed = project.model_copy(
                 update={
                     "stages": tuple(

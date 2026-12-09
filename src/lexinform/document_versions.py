@@ -180,6 +180,20 @@ MIN_NOTE_CHARS = 30
 """A shorter Word note may be ordinary wording, so it is not cut out of the other files."""
 
 
+_EU_GAZETTE = re.compile(
+    r"(?P<name>\bDz\.\s*Urz\.\s*UE\s+[LC]\s+)"
+    r"(?P<issue>\d{4}[ \t]*/[ \t]*\d+|\d(?:[ \t]*\d){0,3})"
+    r"(?P<connector>\s+z\s+)(?P<date>\d{1,2}[ \t]*\.[ \t]*\d{1,2}[ \t]*\.[ \t]*\d{4})\b",
+    re.IGNORECASE,
+)
+
+
+def _gazette_spacing(match: re.Match[str]) -> str:
+    issue = "".join(match["issue"].split())
+    date = "".join(match["date"].split())
+    return f"{match['name']}{issue}{match['connector']}{date}"
+
+
 @dataclass(frozen=True)
 class VersionComparison:
     retained_indices: tuple[int, ...]
@@ -212,8 +226,8 @@ def compare_version_decision(texts: list[str]) -> VersionComparison:
         if len(chars := re.sub(r"[\W_]+", "", _NOTE_MARK.sub("", match[1] or ""))) >= MIN_NOTE_CHARS
     }
     identities = {
-        law_digest(trim_print(cut := _without_notes(texts[i], notes.values())).text) or cut
-        for i in indices
+        law_digest(trim_print(_EU_GAZETTE.sub(_gazette_spacing, cut)).text) or cut
+        for cut in (_without_notes(texts[i], notes.values()) for i in indices)
     }
     return VersionComparison(indices, indices if len(identities) == 1 else (), date_filter)
 
