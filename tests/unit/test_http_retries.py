@@ -154,7 +154,7 @@ def test_bot_not_in_the_channel_is_an_outage() -> None:
         _telegram(forbidden).send_message("@c", "x")
 
 
-@pytest.mark.parametrize("failure", ["timeout", "429", "503"])
+@pytest.mark.parametrize("failure", ["timeout", "429", "503", "html"])
 def test_sejm_outage_budget_bounds_requests_across_endpoints(failure: str) -> None:
     calls: list[str] = []
     delays: list[float] = []
@@ -163,6 +163,8 @@ def test_sejm_outage_budget_bounds_requests_across_endpoints(failure: str) -> No
         calls.append(request.url.path)
         if failure == "timeout":
             raise httpx.ReadTimeout("upstream stalled")
+        if failure == "html":
+            return httpx.Response(200, html="<html>Request Rejected</html>")
         return httpx.Response(int(failure))
 
     client = SejmApiClient(transport=httpx.MockTransport(unavailable), sleep=delays.append)

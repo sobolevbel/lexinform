@@ -14,6 +14,7 @@ import time
 from collections import Counter
 from collections.abc import Callable, Iterator
 from datetime import UTC, date, datetime, timedelta
+from json import JSONDecodeError
 from threading import Lock
 from typing import Any
 from urllib.parse import quote
@@ -268,10 +269,13 @@ class SejmApiClient:
 
     def get_act(self, eli: str) -> ActInfo | None:
         """The published act from the ELI API; None when the act is not (yet) indexed there."""
-        response = self._request("GET", f"/eli/acts/{eli}", allow_404=True)
-        if response.status_code == 404:
-            return None
-        return parse_act(response.json(), fetched_at=datetime.now(UTC), base_url=self._base_url)
+        try:
+            data = self._get_json(f"/eli/acts/{eli}")
+        except SejmApiError as exc:
+            if exc.download_failure is not None and exc.download_failure.status_code == 404:
+                return None
+            raise
+        return parse_act(data, fetched_at=datetime.now(UTC), base_url=self._base_url)
 
     def get_voting(self, term: int, sitting: int, number: int) -> tuple[Vote, ...]:
         data = self._get_json(f"/sejm/term{term}/votings/{sitting}/{number}")
@@ -319,17 +323,17 @@ class SejmApiClient:
 
     def download(self, url: str, *, max_bytes: int | None = None) -> bytes:
         """Stream the attachment; stop as soon as `max_bytes` is exceeded."""
-        response = self._request("GET", url, stream=True, headers={"Accept": "*/*"})
-        try:
+
+        def read(response: httpx.Response) -> bytes:
             return read_bounded(response.iter_bytes(), url, max_bytes)
-        finally:
-            response.close()
+
+        return self._request("GET", url, read, stream=True, headers={"Accept": "*/*"})
 
     def close(self) -> None:
         self._client.close()
 
     def _get_json(self, path: str, params: dict[str, str | int] | None = None) -> Any:
-        return self._request("GET", path, params=params).json()
+        return self._request("GET", path, httpx.Response.json, params=params)
 
     def _get_listing(self, path: str, params: dict[str, str | int] | None = None) -> Any:
         """The public collection routes can return HTML 404 on a failing network path."""
@@ -343,25 +347,23 @@ class SejmApiClient:
                 "http_status", status_code=404
             ) from exc
 
-    def _request(
+    def _request[T](
         self,
         method: str,
         url: str,
+        read: Callable[[httpx.Response], T],
         *,
         params: dict[str, str | int] | None = None,
-        allow_404: bool = False,
         stream: bool = False,
         headers: dict[str, str] | None = None,
-    ) -> httpx.Response:
-        """One request with retries; `stream=True` returns before the body is read (caller
-        closes the response)."""
+    ) -> T:
         request_url = self._client.build_request(method, url).url
         host = request_url.host
+        path = request_url.copy_with(query=None).raw_path.decode("ascii")
         attempt = 0
         while True:
             with self._failure_lock:
                 if self._failed_requests.get(host, 0) >= self.MAX_FAILED_REQUESTS:
-                    path = request_url.copy_with(query=None).raw_path.decode("ascii")
                     skipped = "retry skipped" if attempt else "request skipped before sending"
                     raise SejmApiUnavailableError(
                         f"{method} {path}: {skipped} ({host} request failure budget exhausted)"
@@ -387,14 +389,29 @@ class SejmApiClient:
                 raise SejmApiUnavailableError(
                     f"{method} {url}: HTTP {response.status_code} after {attempt} attempts"
                 ).with_download_details("http_status", status_code=response.status_code)
-            if response.status_code == 404 and allow_404:
-                return response
             if response.status_code >= 400:
                 response.close()
                 raise SejmApiError(
                     f"{method} {url}: HTTP {response.status_code}"
                 ).with_download_details("http_status", status_code=response.status_code)
-            return response
+            try:
+                return read(response)
+            except (JSONDecodeError, UnicodeDecodeError) as exc:
+                content_type = response.headers.get("content-type", "missing")[:100]
+                details = (
+                    f"HTTP {response.status_code}, Content-Type {content_type!r}, "
+                    f"{len(response.content)} bytes"
+                )
+                if attempt > self._max_retries:
+                    self._record_failure(host)
+                    raise SejmApiUnavailableError(
+                        f"{method} {path}: invalid JSON after {attempt} attempts ({details})"
+                    ).with_download_details(
+                        "rejected_response", status_code=response.status_code
+                    ) from exc
+            finally:
+                response.close()
+            self._wait(attempt, f"{method} {path}: invalid JSON ({details})")
 
     def _record_failure(self, host: str) -> None:
         """Successful endpoints must not replenish an outage budget shared across phases."""

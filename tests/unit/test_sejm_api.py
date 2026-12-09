@@ -494,6 +494,26 @@ def test_terms_are_listed_with_the_running_one_flagged_current() -> None:
     assert current_term(terms) == 10
 
 
+@pytest.mark.parametrize("body", [b"", b"<html>Request Rejected</html>", b"[{\xff}]"])
+def test_sejm_retries_an_invalid_json_response(body: bytes) -> None:
+    responses = iter(
+        [httpx.Response(200, content=body), httpx.Response(503), _fixture("terms.json")]
+    )
+    delays: list[float] = []
+    client = SejmApiClient(
+        transport=httpx.MockTransport(lambda request: next(responses)),
+        max_retries=2,
+        sleep=delays.append,
+    )
+    try:
+        terms = client.list_terms()
+
+        assert current_term(terms) == 10
+        assert delays == [1.0, 2.0]
+    finally:
+        client.close()
+
+
 def test_a_4xx_on_sejm_term_counts_as_the_api_being_unavailable() -> None:
     # unlike /prints/{n}, this fixed path has no per-item 404: a 4xx here means the API is
     # malfunctioning, and TermResolver falls back to the database only for ServiceUnavailableError

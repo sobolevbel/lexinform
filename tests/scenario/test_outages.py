@@ -26,7 +26,7 @@ def test_sejm_api_down_during_discovery_is_reported_not_raised() -> None:
 
 
 def test_bills_discovery_continues_when_processes_return_503(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     w = World()
     w.add_bill("3038", "Projekt ustawy o cudzoziemcach")
@@ -41,6 +41,8 @@ def test_bills_discovery_continues_when_processes_return_503(
 
     def respond(request: httpx.Request) -> httpx.Response:
         requests.append(request.url.path)
+        if request.url.path == "/sejm/term":
+            return httpx.Response(200, html="<html>Request Rejected</html>")
         if request.url.path != "/sejm/term10/bills":
             return httpx.Response(503)
         return httpx.Response(
@@ -71,6 +73,9 @@ def test_bills_discovery_continues_when_processes_return_503(
     assert partial.errors == [
         "discovery: Sejm API unavailable: GET /sejm/term10/processes: HTTP 503 after 4 attempts"
     ]
+    assert partial.term == TERM
+    assert "GET /sejm/term: invalid JSON after 4 attempts (HTTP 200" in caplog.text
+    assert "text/html" in caplog.text
     assert not partial.discovery_ok
     assert (partial.pre_print_discovered, partial.published) == (1, 1)
     assert w.bill(RPW).submission is not None
