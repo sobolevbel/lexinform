@@ -76,6 +76,10 @@ class RclUnavailableError(ServiceUnavailableError):
     system = "RCL"
 
 
+class RclCatalogRejectedError(RclUnavailableError):
+    """RCL returned a rejection page for a specific stage catalog."""
+
+
 class WykazUnavailableError(ServiceUnavailableError):
     """gov.pl does not answer, so the wykaz prac legislacyjnych RM cannot be read."""
 

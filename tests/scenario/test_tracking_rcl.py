@@ -3,8 +3,11 @@
 import datetime as dt
 from dataclasses import replace
 
+import pytest
+
 from lexinform.adapters.telegram_format import MessageFormatter
 from lexinform.consultation_batches import CONSULTATION_DELIVERY_PREFIX
+from lexinform.errors import RclCatalogRejectedError
 from lexinform.models import (
     SILENCED_BY_OPERATOR,
     ApplicantType,
@@ -15,6 +18,7 @@ from lexinform.models import (
     PublicationKind,
     PublicationStatus,
     RclProject,
+    RclStage,
     RunMode,
 )
 from lexinform.services.pipeline import RunOptions
@@ -1028,6 +1032,38 @@ def test_rcl_outage_during_tracking_is_reported_and_sejm_tracking_goes_on() -> N
 
     assert report.tracked == 2  # the RCL project (failed) and the druk
     assert any("tracking: RCL: RCL unavailable" in e for e in report.errors)
+
+
+@pytest.mark.parametrize("workers", [1, 4])
+def test_one_rejected_catalog_does_not_stop_later_rcl_projects(
+    workers: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    w = World(workers=workers)
+    early = w.add_rcl_project()
+    later = w.add_rcl_project(
+        rcl_project(id=RCL_ID + 1, title="Projekt ustawy o cudzoziemcach", rm_number=None)
+    )
+    w.run()
+    w.clock.advance(days=1)
+    today = w.clock.now().date()
+    stage = rcl_stage(22, "Rada Ministrów", "active", modified=today)
+    w.rcl.put(_moved(early, *early.stages, stage, modified=today))
+    w.rcl.put(later.model_copy(update={"status": "zamknięty", "modified": today}))
+    get_stage = w.rcl.get_stage
+
+    def reject_one(project_id: int, stage_id: int) -> RclStage:
+        if project_id == early.id and stage_id == stage.id:
+            raise RclCatalogRejectedError("catalog request rejected")
+        return get_stage(project_id, stage_id)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(w.rcl, "get_stage", reject_one)
+        partial = w.run(discover=False, full_track=True)
+    recovered = w.run(discover=False, full_track=True)
+
+    assert partial.errors == ["tracking: RCL: RCL unavailable: catalog request rejected"]
+    assert (partial.updates, recovered.updates) == (1, 1)
+    assert [bill.number for bill, _, _ in w.publisher.updates] == [f"RCL/{later.id}", RCL]
 
 
 def test_a_handed_over_project_asks_the_sejm_for_its_druk_every_run() -> None:

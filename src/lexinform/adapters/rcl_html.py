@@ -26,7 +26,7 @@ from bs4 import BeautifulSoup, Tag
 from lexinform.adapters.browser_identity import BROWSER_HEADERS
 from lexinform.adapters.retries import backoff_delay
 from lexinform.adapters.streams import read_bounded
-from lexinform.errors import DownloadError, RclUnavailableError
+from lexinform.errors import DownloadError, RclCatalogRejectedError, RclUnavailableError
 from lexinform.models import (
     RclDocument,
     RclFolder,
@@ -137,7 +137,9 @@ class RclClient:
         return parse_project(html, project_id, base_url=self._base_url)
 
     def get_stage(self, project_id: int, stage_id: int) -> RclStage:
-        html = self._get_text(f"/projekt/{project_id}/katalog/{stage_id}")
+        html = self._get_text(
+            f"/projekt/{project_id}/katalog/{stage_id}", rejection_error=RclCatalogRejectedError
+        )
         return parse_stage_catalog(html, stage_id, base_url=self._base_url)
 
     def resolve_project_id(self, rm_number: str) -> int | None:
@@ -166,12 +168,19 @@ class RclClient:
         self._client.close()
 
     def _get_text(
-        self, path: str, params: dict[str, str | int] | None = None, *, probe: bool = False
+        self,
+        path: str,
+        params: dict[str, str | int] | None = None,
+        *,
+        probe: bool = False,
+        rejection_error: type[RclUnavailableError] = RclUnavailableError,
     ) -> str:
         response = self._request("GET", path, params=params, probe=probe)
         text = response.text
         if _is_rejected_html(text.encode("utf-8", "ignore")):
-            raise RclUnavailableError(f"GET {path}: request rejected by the WAF")
+            raise rejection_error(f"GET {path}: request rejected by the WAF").with_download_details(
+                "rejected_response", status_code=response.status_code
+            )
         return text
 
     def _request(

@@ -97,7 +97,7 @@ class SejmApiClient:
         self._page_size = page_size
         self._max_retries = max_retries
         self._backoff = backoff_seconds
-        self._failed_requests: dict[str, int] = {}
+        self._failed_requests: dict[tuple[str, str], int] = {}
         self._failure_lock = Lock()
         self._prints_lock = Lock()
         self._self_amendments: dict[int, dict[str, tuple[PrintInfo, ...]]] = {}
@@ -305,7 +305,10 @@ class SejmApiClient:
         return parse_committee(data, term=term)
 
     def list_committee_sittings(self, term: int, code: str) -> tuple[CommitteeSitting, ...]:
-        data = self._get_json(f"/sejm/term{term}/committees/{quote(code)}/sittings")
+        data = self._get_json(
+            f"/sejm/term{term}/committees/{quote(code)}/sittings",
+            json_failure_group=f"/sejm/term{term}/committees/*/sittings",
+        )
         if not isinstance(data, list):
             raise SejmApiError(f"Unexpected /committees/{code}/sittings payload")
         return tuple(
@@ -332,8 +335,16 @@ class SejmApiClient:
     def close(self) -> None:
         self._client.close()
 
-    def _get_json(self, path: str, params: dict[str, str | int] | None = None) -> Any:
-        return self._request("GET", path, httpx.Response.json, params=params)
+    def _get_json(
+        self,
+        path: str,
+        params: dict[str, str | int] | None = None,
+        *,
+        json_failure_group: str = "",
+    ) -> Any:
+        return self._request(
+            "GET", path, httpx.Response.json, params=params, json_failure_group=json_failure_group
+        )
 
     def _get_listing(self, path: str, params: dict[str, str | int] | None = None) -> Any:
         """The public collection routes can return HTML 404 on a failing network path."""
@@ -356,17 +367,23 @@ class SejmApiClient:
         params: dict[str, str | int] | None = None,
         stream: bool = False,
         headers: dict[str, str] | None = None,
+        json_failure_group: str = "",
     ) -> T:
         request_url = self._client.build_request(method, url).url
-        host = request_url.host
+        host_budget = (request_url.host, "")
+        json_budget = (request_url.host, json_failure_group)
+        budgets = (host_budget, json_budget) if json_failure_group else (host_budget,)
         path = request_url.copy_with(query=None).raw_path.decode("ascii")
         attempt = 0
         while True:
             with self._failure_lock:
-                if self._failed_requests.get(host, 0) >= self.MAX_FAILED_REQUESTS:
+                for budget in budgets:
+                    if self._failed_requests.get(budget, 0) < self.MAX_FAILED_REQUESTS:
+                        continue
                     skipped = "retry skipped" if attempt else "request skipped before sending"
+                    scope = budget[1] or budget[0]
                     raise SejmApiUnavailableError(
-                        f"{method} {path}: {skipped} ({host} request failure budget exhausted)"
+                        f"{method} {path}: {skipped} ({scope} request failure budget exhausted)"
                     ).with_download_details("failure_budget")
             attempt += 1
             try:
@@ -374,7 +391,7 @@ class SejmApiClient:
                 response = self._client.send(request, stream=stream)
             except httpx.TransportError as exc:
                 if attempt > self._max_retries:
-                    self._record_failure(host)
+                    self._record_failure(host_budget)
                     raise SejmApiUnavailableError(
                         f"{method} {url} failed after {attempt} attempts: {exc}"
                     ).with_download_details("transport_error") from exc
@@ -385,7 +402,7 @@ class SejmApiClient:
                 if attempt <= self._max_retries:
                     self._wait(attempt, f"{method} {url}: HTTP {response.status_code}")
                     continue
-                self._record_failure(host)
+                self._record_failure(host_budget)
                 raise SejmApiUnavailableError(
                     f"{method} {url}: HTTP {response.status_code} after {attempt} attempts"
                 ).with_download_details("http_status", status_code=response.status_code)
@@ -403,7 +420,7 @@ class SejmApiClient:
                     f"{len(response.content)} bytes"
                 )
                 if attempt > self._max_retries:
-                    self._record_failure(host)
+                    self._record_failure(json_budget)
                     raise SejmApiUnavailableError(
                         f"{method} {path}: invalid JSON after {attempt} attempts ({details})"
                     ).with_download_details(
@@ -413,10 +430,10 @@ class SejmApiClient:
                 response.close()
             self._wait(attempt, f"{method} {path}: invalid JSON ({details})")
 
-    def _record_failure(self, host: str) -> None:
+    def _record_failure(self, budget: tuple[str, str]) -> None:
         """Successful endpoints must not replenish an outage budget shared across phases."""
         with self._failure_lock:
-            self._failed_requests[host] = self._failed_requests.get(host, 0) + 1
+            self._failed_requests[budget] = self._failed_requests.get(budget, 0) + 1
 
     def _wait(self, attempt: int, reason: str) -> None:
         delay = backoff_delay(self._backoff, attempt)

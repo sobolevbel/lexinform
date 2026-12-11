@@ -226,20 +226,25 @@ def test_failed_committee_listing_keeps_the_known_items() -> None:
     assert _refs(w) == [SITTING_REF]
 
 
-def test_sejm_api_outage_stops_only_the_agenda_watch_and_loses_nothing() -> None:
-    """The sittings being unreachable says nothing about the Dziennik Ustaw notices, the
-    reminders and the stage updates that the rest of the phase still owes its readers."""
+def test_committee_outage_keeps_its_items_and_allows_the_plenary_agenda() -> None:
     w = _referred_bill()
     w.gateway.committee_sittings["ASW"] = (_sitting(),)
     w.run()
     w.gateway.outages.add("list_committee_sittings")
+    w.gateway.sittings = [
+        SejmSitting(
+            number=65,
+            dates=(dt.date(2026, 9, 15),),
+            agenda="<li>Sprawozdanie Komisji (druk nr 3039)</li>",
+        )
+    ]
     w.clock.advance(days=1)
 
     report = w.run()
 
     assert any("sittings: Sejm API unavailable" in e for e in report.errors)
-    assert _refs(w) == [SITTING_REF]
-    assert len(w.publisher.agendas) == 1
+    assert set(_refs(w)) == {SITTING_REF, "sejm/65/2026-09-15"}
+    assert report.agenda_posted == 1
 
 
 def test_one_committee_timing_out_does_not_stop_the_watch_of_the_others() -> None:

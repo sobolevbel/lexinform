@@ -13,7 +13,7 @@ from lexinform.adapters.rcl_html import (
     parse_project,
     parse_stage_catalog,
 )
-from lexinform.errors import AttachmentTooLargeError, RclUnavailableError
+from lexinform.errors import AttachmentTooLargeError, RclCatalogRejectedError, RclUnavailableError
 from tests.conftest import RCL_FIXTURES
 
 Handler = Callable[[httpx.Request], httpx.Response]
@@ -235,6 +235,17 @@ def test_request_rejected_page_means_the_site_is_unavailable() -> None:
 
     with pytest.raises(RclUnavailableError):
         client.get_project(12414100)
+
+
+def test_rejected_catalog_identifies_the_catalog_and_keeps_its_http_status() -> None:
+    client = _client(lambda request: httpx.Response(200, text=REJECTED))
+
+    with pytest.raises(RclCatalogRejectedError, match=r"/projekt/1/katalog/2") as error:
+        client.get_stage(1, 2)
+
+    failure = error.value.download_failure
+    assert failure is not None, "the RCL adapter records the rejected response"
+    assert (failure.reason, failure.status_code) == ("rejected_response", 200)
 
 
 def test_server_errors_are_retried_then_reported_as_an_outage() -> None:

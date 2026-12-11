@@ -139,7 +139,7 @@ class AgendaWatcher:
         for term in sorted({b.term for b in followed}):
             of_term = [b for b in followed if b.term == term]
             try:
-                listings = self._listings(term, of_term, today)
+                listings = self._listings(term, of_term, today, result)
             except ServiceUnavailableError as exc:
                 result.partial_errors.append(f"sittings: {exc.describe()}")
                 log.error("agenda watch stopped for term %d: %s", term, exc.describe())
@@ -150,9 +150,13 @@ class AgendaWatcher:
                 return False
         return True
 
-    def _listings(self, term: int, bills: list[Bill], today: dt.date) -> _Listings:
-        committee, failed_codes = self._committee_sittings(term, bills)
+    def _listings(
+        self, term: int, bills: list[Bill], today: dt.date, result: TrackingResult
+    ) -> _Listings:
+        committee, failed_codes, outage = self._committee_sittings(term, bills)
         sejm, failed_sittings = self._sejm_sittings(term, today)
+        if outage is not None and not committee:
+            result.partial_errors.append(f"sittings: {outage.describe()}")
         return _Listings(committee, sejm, failed_codes, failed_sittings)
 
     def _check_term(
@@ -232,7 +236,7 @@ class AgendaWatcher:
 
     def _committee_sittings(
         self, term: int, bills: list[Bill]
-    ) -> tuple[dict[str, list[CommitteeSitting]], set[str]]:
+    ) -> tuple[dict[str, list[CommitteeSitting]], set[str], ServiceUnavailableError | None]:
         """List committees named in stages or earlier agenda announcements."""
         codes = sorted(
             {
@@ -258,9 +262,7 @@ class AgendaWatcher:
                 log.warning("sittings of committee %s unavailable: %s", code, exc)
                 continue
             listed[code] = list(sittings)
-        if outage is not None and not listed:
-            raise outage
-        return listed, failed
+        return listed, failed, outage
 
     def _sejm_sittings(self, term: int, today: dt.date) -> tuple[list[SejmSitting], set[int]]:
         """Sejm sittings that are not over yet, with their agendas (one request each), and the

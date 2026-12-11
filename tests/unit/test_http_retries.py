@@ -154,7 +154,7 @@ def test_bot_not_in_the_channel_is_an_outage() -> None:
         _telegram(forbidden).send_message("@c", "x")
 
 
-@pytest.mark.parametrize("failure", ["timeout", "429", "503", "html"])
+@pytest.mark.parametrize("failure", ["timeout", "429", "503"])
 def test_sejm_outage_budget_bounds_requests_across_endpoints(failure: str) -> None:
     calls: list[str] = []
     delays: list[float] = []
@@ -163,8 +163,6 @@ def test_sejm_outage_budget_bounds_requests_across_endpoints(failure: str) -> No
         calls.append(request.url.path)
         if failure == "timeout":
             raise httpx.ReadTimeout("upstream stalled")
-        if failure == "html":
-            return httpx.Response(200, html="<html>Request Rejected</html>")
         return httpx.Response(int(failure))
 
     client = SejmApiClient(transport=httpx.MockTransport(unavailable), sleep=delays.append)
@@ -188,6 +186,33 @@ def test_sejm_outage_budget_bounds_requests_across_endpoints(failure: str) -> No
         )
         assert error.value.download_failure.reason == "failure_budget"
         assert len(calls) == 12
+        assert delays == [1.0, 2.0, 4.0] * 3
+    finally:
+        client.close()
+
+
+def test_malformed_committee_listings_do_not_exhaust_the_sejm_host_budget() -> None:
+    calls: list[str] = []
+    delays: list[float] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.path)
+        if "/committees/" in request.url.path:
+            return httpx.Response(200, html="<html>Request Rejected</html>")
+        return httpx.Response(200, json=[])
+
+    client = SejmApiClient(transport=httpx.MockTransport(handler), sleep=delays.append)
+    try:
+        for code in ("CNT", "DER", "DIM"):
+            with pytest.raises(SejmApiUnavailableError, match="invalid JSON after 4 attempts"):
+                client.list_committee_sittings(10, code)
+        with pytest.raises(
+            SejmApiUnavailableError, match=r"/committees/\*/sittings request failure budget"
+        ):
+            client.list_committee_sittings(10, "ENM")
+        assert client.list_sittings(10) == ()
+        assert list(client.iter_bills(10)) == []
+        assert len(calls) == 14
         assert delays == [1.0, 2.0, 4.0] * 3
     finally:
         client.close()

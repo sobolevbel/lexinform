@@ -10,7 +10,7 @@ from contextlib import closing
 from zoneinfo import ZoneInfo
 
 from lexinform.concurrency import fan_out
-from lexinform.errors import ServiceUnavailableError, StateCheckpointError
+from lexinform.errors import RclCatalogRejectedError, ServiceUnavailableError, StateCheckpointError
 from lexinform.models import (
     ActInfo,
     Bill,
@@ -45,6 +45,7 @@ from lexinform.services.tracking_result import TrackingResult
 
 log = logging.getLogger(__name__)
 MAX_BLOCKED_REFRESHES = 40
+MAX_CONSECUTIVE_CATALOG_REJECTIONS = 3
 
 
 class RclWatcher:
@@ -112,6 +113,7 @@ class RclWatcher:
             projects.append(bill.rcl.id)
         omission_slots = self._reader.source_omission_inputs(tuple(projects))
         inputs = tuple(zip(followed, omission_slots, strict=True))
+        catalog_rejections = 0
         with closing(
             fan_out(
                 inputs,
@@ -130,12 +132,18 @@ class RclWatcher:
                     result.observed += 1
                 try:
                     project = outcome.result()
+                    catalog_rejections = 0
                     act = self._read_act(bill, project, result)
                     results_due = self._results_due(bill, project)
                     change = self._detect(bill, project, result, deliver=deliver, act=act)
                 except ServiceUnavailableError as exc:
                     self._checked(bill, ok=False, outage=True)
                     result.partial_errors.append(f"RCL: {exc.describe()}")
+                    if isinstance(exc, RclCatalogRejectedError):
+                        catalog_rejections += 1
+                        if catalog_rejections < MAX_CONSECUTIVE_CATALOG_REJECTIONS:
+                            log.warning("RCL catalog for %s unavailable: %s", bill.number, exc)
+                            continue
                     log.error("RCL tracking stopped: %s", exc.describe())
                     break
                 except Exception as exc:
