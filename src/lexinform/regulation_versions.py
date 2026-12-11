@@ -13,9 +13,14 @@ _TITLE = re.compile(
     r"(?P<subject>.*?)\bNa\s+podstawie\b",
     re.S | re.I | re.M,
 )
+_SUPPORT_START = re.compile(r"^[ \t]*(?:uzasadnienie|ocena skutków regulacji)[ \t]*$", re.I | re.M)
+_LATER_ANNEX = re.compile(r"^[ \t]*załączniki?[ \t]+(?:nr|do)\b", re.I | re.M)
+_COMMENCEMENT = re.compile(r"^\s*§\s*\d+\.\s*Rozporządzenie\s+wchodzi\s+w\s+życie\b", re.I | re.M)
 _DRAFT_MARKER = re.compile(r"\bp\s*r\s*o\s*j\s*e\s*k\s*t\b|\b(?:wersja|etap)\b", re.I)
 _DRAFT_LABEL = re.compile(r"Projekt[ \t]+z[ \t]+dnia[ \t]+([^\n]+)", re.I)
 _NOTE = re.compile(r"\[przypis ([^:\]\s]+): (.*?)\]", re.S)
+_REPEATED_INLINE_NOTE = re.compile(_NOTE.pattern + r"[ \t]+\1\)(?=\))", re.S)
+_ANNEX_START = re.compile(r"^[ \t]*załączniki?[ \t]+do[ \t]+rozporządzenia\b", re.I | re.M)
 _REPEATED_ISSUER_NOTE = re.compile(_NOTE.pattern + r"[ \t]+\1\)(?=[ \t]*$)", re.S | re.M)
 _STAMP_OFFICE_WRAP = re.compile(
     r"(?m)^(?P<office>(?:Zastępca )?[Dd]yrektor(?:a)? [^\n]+)\n[ \t]*"
@@ -86,10 +91,12 @@ def regulation_version(text: str) -> dt.date | None:
 
 def _comparison_text(text: str, *, ignore_draft_label: bool) -> str:
     text = _layout(text)
-    if (stamp := STAMP.search(text)) and signed_stamp(
-        _STAMP_OFFICE_WRAP.sub(r"\g<office> ", stamp.group())
+    if (
+        (support := _SUPPORT_START.search(text))
+        and _COMMENCEMENT.search(text, 0, support.start())
+        and not _LATER_ANNEX.search(text, support.end())
     ):
-        text = text[: stamp.start()]
+        text = text[: support.start()]
     heading = _HEADING.search(text[:1200])
     if heading is None:
         return text
@@ -119,6 +126,7 @@ def _identity(text: str, definitions: dict[str, str]) -> tuple[TextKey, tuple[Te
         notes.append(key)
         return reference(key)
 
+    text = _REPEATED_INLINE_NOTE.sub(r"[przypis \1: \2]", text)
     text = _NOTE.sub(word_note, text)
     if not notes:
         for chars, content in definitions.items():
@@ -147,6 +155,10 @@ def _identity(text: str, definitions: dict[str, str]) -> tuple[TextKey, tuple[Te
                 )
                 + text[paragraph.start() :]
             )
+    if (stamp := STAMP.search(text)) and signed_stamp(
+        _STAMP_OFFICE_WRAP.sub(r"\g<office> ", stamp.group())
+    ):
+        text = text[: stamp.start()]
     return _key(text), tuple(sorted(notes))
 
 
@@ -164,16 +176,28 @@ def compare_regulation_versions(
         indices = tuple(i for i in indices if known[i] == max(known))
         if len(indices) < len(texts):
             date_filter = known
-    definitions = {
-        _key(content)[0]: content
-        for i in indices
-        for match in _NOTE.finditer(texts[i])
-        if len(content := _NOTE_START.sub("", match[2]).strip()) >= 30
-    }
     distinct_dates = {dates[i] for i in indices}
     optional_draft_label = len(distinct_dates) == 2 and None in distinct_dates
-    identities = {
-        _identity(_comparison_text(texts[i], ignore_draft_label=optional_draft_label), definitions)
+    bodies_and_annexes = [
+        _split_annex(_comparison_text(texts[i], ignore_draft_label=optional_draft_label))
         for i in indices
+    ]
+    match = all(_same_scope(scope) for scope in zip(*bodies_and_annexes, strict=True))
+    return VersionComparison(indices, indices if match else (), date_filter)
+
+
+def _split_annex(text: str) -> tuple[str, str]:
+    annex = _ANNEX_START.search(text)
+    if annex is None:
+        return text, ""
+    return text[: annex.start()], text[annex.start() :]
+
+
+def _same_scope(texts: tuple[str, ...]) -> bool:
+    definitions = {
+        _key(content)[0]: content
+        for text in texts
+        for match in _NOTE.finditer(text)
+        if len(content := _NOTE_START.sub("", match[2]).strip()) >= 30
     }
-    return VersionComparison(indices, indices if len(identities) == 1 else (), date_filter)
+    return len({_identity(text, definitions) for text in texts}) == 1

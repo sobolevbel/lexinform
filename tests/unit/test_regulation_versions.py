@@ -92,6 +92,27 @@ def test_changed_footnote_is_not_hidden_by_relocating_notes() -> None:
     assert isinstance(choose(pdf, word), AmbiguousCandidates)
 
 
+def test_appendix_number_does_not_bind_to_a_note_from_the_regulation_body() -> None:
+    annex = "Załącznik do rozporządzenia\nWykaz A1)\n1) Zakres wskazany w tabeli."
+    pdf = TEXT.replace("wniosek", "wniosek (Dz. U. poz. 15.1))") + f"1) {NOTE}\n" + annex
+    word = TEXT.replace("wniosek", f"wniosek (Dz. U. poz. 15. [przypis 1: 1) {NOTE}] 1))") + annex
+
+    assert isinstance(choose(pdf, word), SelectedCandidate)
+    assert isinstance(choose(pdf, word.replace("Wykaz A1)", "Wykaz A2)")), AmbiguousCandidates)
+
+
+def test_supporting_text_comparison_keeps_normative_annexes() -> None:
+    annex = "Załącznik do rozporządzenia\nOpłata wynosi 90 zł.\n"
+    pdf = TEXT + annex + "UZASADNIENIE\nOcena skutków regulacji.\n"
+    word = TEXT + annex + "Uzasadnienie\nInny układ tabeli.\n"
+
+    assert isinstance(choose(pdf, word), SelectedCandidate)
+    assert isinstance(choose(pdf, word.replace("90 zł", "95 zł")), AmbiguousCandidates)
+    assert isinstance(
+        choose(pdf, word + "Załącznik nr 2\nOpłata wynosi 99 zł."), AmbiguousCandidates
+    )
+
+
 def test_a_footnote_cannot_move_to_another_provision() -> None:
     first = TEXT.replace("wniosek", f"wniosek [przypis 1: {NOTE}]")
     second = TEXT.replace("zezwolenia", f"zezwolenia [przypis 1: {NOTE}]")

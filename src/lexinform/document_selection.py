@@ -19,16 +19,18 @@ from lexinform.models.documents import (
 from lexinform.sections import PAGE_BREAK, document_kind, trim_print
 from lexinform.text_projection import SourcePiece, TextProjection, project_pieces
 
-DOCUMENT_SELECTION_POLICY_VERSION = "document-selection-v32"
-REGULATION_SELECTION_POLICY_VERSION = "regulation-selection-v5"
+DOCUMENT_SELECTION_POLICY_VERSION = "document-selection-v33"
+REGULATION_SELECTION_POLICY_VERSION = "regulation-selection-v6"
 SUPERSEDED_SELECTION_POLICIES = frozenset(
     {
         "document-selection-v24",
         "document-selection-v31",
+        "document-selection-v32",
         "regulation-selection-v1",
         "regulation-selection-v2",
         "regulation-selection-v3",
         "regulation-selection-v4",
+        "regulation-selection-v5",
     }
 )
 RCL_AMENDMENT_ARCHIVE_POLICY_VERSION = "document-selection-v25"

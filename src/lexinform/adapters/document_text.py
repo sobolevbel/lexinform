@@ -1073,6 +1073,11 @@ class _WordMl:
             structure_path=structure_path,
             structure_paragraph=structure_path,
         )
+        if prefix is not None:
+            for index in range(1, len(parts)):
+                if parts[index] != PAGE_BREAK:
+                    break
+                parts[index - 1], parts[index] = parts[index], prefix
         text = "".join(parts)
         if self._fields is not None and path is not None:
             self._fields.paragraph(path, parts, text)

@@ -123,7 +123,7 @@ def _paragraph_numbers(
 def word_body_list_prefixes(
     body: ET.Element, numbering: ET.Element, styles: ET.Element | None
 ) -> dict[ET.Element, str]:
-    """Recover explicit alphabetic paragraph labels when the counter is witnessed in the body."""
+    """Recover explicit paragraph labels when the counter is witnessed in the body."""
     levels = _numbering_levels(numbering)
     inherited = (
         {child.get(_NS + "val", "") for child in styles.iter(_NS + "numId")}
@@ -134,7 +134,6 @@ def word_body_list_prefixes(
         identity
         for (identity, level), definition in levels.items()
         if level == 0
-        and definition.style in ("lowerLetter", "upperLetter")
         and definition.pattern in ("%1)", "%1.")
         and definition.suffix in ("", "tab", "space")
         and not definition.restarts_at_section
@@ -157,13 +156,7 @@ def word_body_list_prefixes(
     return {
         paragraph: levels[(identity, 0)].pattern.replace("%1", label) + " "
         for paragraph, path, identity in paragraphs
-        if identity in eligible
-        and (label := numbers.get(path))
-        and not any(
-            node.tag == _NS + "lastRenderedPageBreak"
-            or (node.tag == _NS + "br" and node.get(_NS + "type") == "page")
-            for node in paragraph.iter()
-        )
+        if identity in eligible and (label := numbers.get(path))
     }
 
 

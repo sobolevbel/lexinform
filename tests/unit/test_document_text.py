@@ -64,6 +64,22 @@ def test_explicit_lettered_lists_retain_labels_in_text_and_blocks() -> None:
     assert blocks.legacy_text == text
 
 
+def test_decimal_label_is_after_a_leading_word_page_break() -> None:
+    data = _docx(
+        '<w:p><w:pPr><w:numPr><w:numId w:val="55"/></w:numPr></w:pPr>'
+        "<w:r><w:lastRenderedPageBreak/><w:t>Przepis</w:t></w:r></w:p>",
+        numbering=(
+            '<w:abstractNum w:abstractNumId="50"><w:lvl w:ilvl="0">'
+            '<w:start w:val="3"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1."/>'
+            '</w:lvl></w:abstractNum><w:num w:numId="55"><w:abstractNumId w:val="50"/></w:num>'
+        ),
+    )
+    extractor = DocxTextExtractor()
+
+    assert extractor.extract(data) == f"{PAGE_BREAK}3. Przepis"
+    assert extractor.extract_blocks(data).legacy_text == extractor.extract(data)
+
+
 def test_paragraphs_tables_and_page_breaks_become_plain_text() -> None:
     data = _docx(
         "<w:p><w:r><w:t>Art. 1.</w:t></w:r><w:r><w:tab/><w:t>Ustawa</w:t></w:r></w:p>"
