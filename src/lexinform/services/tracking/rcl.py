@@ -40,7 +40,7 @@ from lexinform.services.rcl_projects import RclProjectReader, regulation_act
 from lexinform.services.sources import RclTextSource, print_of_project
 from lexinform.services.tracking.consultations import ConsultationReminder
 from lexinform.services.tracking.linking import Linker
-from lexinform.services.tracking.stages import change_key
+from lexinform.services.tracking.stages import change_key, synthetic_key
 from lexinform.services.tracking_result import TrackingResult
 
 log = logging.getLogger(__name__)
@@ -417,8 +417,11 @@ class RclWatcher:
         # window at all (`RclDiscoveryService.read_consultations` fills it in), and a window
         # that shut in June is nothing a reader can act on: «Открылись публичные консультации»
         # over it invites them to a door that is closed.
+        previous = stored.consultation.deadline if stored.consultation else None
+        deadline = project.consultation.deadline if project.consultation else None
         consultation_opened = (
-            stored.consultation is None
+            not closure
+            and (stored.consultation is None or (deadline is not None and previous != deadline))
             and project.consultation is not None
             and consultation_open(
                 bill.model_copy(update={"rcl": project}),
@@ -435,7 +438,14 @@ class RclWatcher:
                 term=bill.term,
                 number=bill.number,
                 old_fingerprint=bill.stages_fingerprint,
-                new_fingerprint=change_key(new_fp, fresh, closed=closure),
+                new_fingerprint=change_key(
+                    synthetic_key(f"consultation/{deadline}", new_fp)
+                    if consultation_opened
+                    else new_fp,
+                    fresh,
+                    closed=closure,
+                ),
+                previous_deadline=previous if consultation_opened else None,
                 new_stages=new_stages,
                 closure_detected=closure,
                 passed=False if closure else None,

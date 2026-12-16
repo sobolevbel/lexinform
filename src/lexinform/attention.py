@@ -229,7 +229,7 @@ def assess_attention(
     if (
         window is not None
         and window.end is not None
-        and (window.end >= today or kind is PublicationKind.CONSULTATION_DEADLINE)
+        and (window.is_open(today) or kind is PublicationKind.CONSULTATION_DEADLINE)
         and (window.email or window.survey_url or window.form_url)
     ):
         deadline = window.end

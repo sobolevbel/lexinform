@@ -19,8 +19,11 @@ class ConsultationWindow(BaseModel):
     results_published: bool = False
     days: int | None = None
 
+    def upcoming(self, today: dt.date) -> bool:
+        return self.source == "sejm" and self.start is not None and today < self.start
+
     def is_open(self, today: dt.date) -> bool:
-        return self.end is not None and self.end >= today
+        return self.end is not None and self.end >= today and not self.upcoming(today)
 
 
 class ParticipationSnapshot(BaseModel):

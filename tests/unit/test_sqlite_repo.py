@@ -1173,6 +1173,7 @@ def test_restore_of_a_v1_dump_applies_every_later_migration(
     assert "amendments_json" in changes  # v11
     assert "supplements_json" in changes  # v18
     assert "consultation_opened" in changes
+    assert "previous_deadline" in changes
     assert "analysis_memo" in tables
     assert {"computation_results", "result_applications", "result_applicability"} <= tables
     assert not repo.list_computation_results(10, "RPW/1/2026")

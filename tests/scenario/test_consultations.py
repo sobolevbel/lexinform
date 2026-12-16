@@ -212,3 +212,40 @@ def test_disabled_delivery_queues_consultation_results_until_publishing_resumes(
     assert notice is not None and notice.status is PublicationStatus.SENT
     assert later.consultation_results_posted == 1
     assert w.run().consultation_results_posted == 0
+
+
+def test_survey_appears_after_card_and_moves_once() -> None:
+    w = World()
+    w.gateway.submissions.append(submission(public_consultation=False))
+    w.run()
+    w.clock.advance(days=1)
+    w.gateway.submissions[0] = submission()
+    w.run()
+    w.run()
+    assert len(w.publisher.updates) == 1
+    assert w.publisher.updates[0][1].consultation_opened
+    w.gateway.submissions[0] = submission(consultation_end=dt.date(2026, 10, 5))
+    w.run()
+    w.run()
+    assert len(list(w.publisher.updates)) == 2
+    bill, change, reply = w.publisher.updates[-1]
+    assert reply == w.card_id(RPW)
+    assert change.previous_deadline == dt.date(2026, 9, 30)
+    text = MessageFormatter().status_update(bill, change, today=dt.date(2026, 9, 8)).text
+    assert "30 сент" in text and "5 окт" in text and "opiniowanie.sejm.gov.pl" in text
+
+
+def test_survey_opens_on_start_even_without_an_api_change() -> None:
+    w = World()
+    w.gateway.submissions.append(submission(consultation_start=dt.date(2026, 9, 8)))
+    w.run()
+    bill = w.bill(RPW)
+    for lang in ("ru", "en"):
+        text = MessageFormatter(lang).new_bill(bill, None, today=dt.date(2026, 9, 7)).text
+        assert "opiniowanie.sejm.gov.pl" not in text
+        assert ("начнётся" if lang == "ru" else "opens on") in text
+    assert not w.publisher.updates
+    w.clock.advance(days=1)
+    w.run()
+    w.run()
+    assert len(w.publisher.updates) == 1

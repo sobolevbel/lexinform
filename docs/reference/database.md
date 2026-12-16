@@ -781,3 +781,8 @@ The data-only migration moves a never-analyzed RCL regulation from `document_uns
 prefilter error ends `: regulation`. Existing analysis, attempts, ready results, publications,
 batch items/intents or document work prevent the transition. The previous error is appended to
 the explicit project-type reason; source metadata, documents and command history stay unchanged.
+
+## Consultation deadline changes (v77)
+
+`status_changes.previous_deadline` stores the prior confirmed date for a rescheduled consultation.
+Existing events keep NULL and their original JSON representation. No messages are backfilled.

@@ -19,6 +19,7 @@ from lexinform.models import (
     StatusChange,
     submission_evidence,
 )
+from lexinform.models.sejm import POLAND_TZ
 from lexinform.ports import BillRepository, Clock, SejmGateway
 from lexinform.services.posting import Poster
 from lexinform.services.tracking.consultations import ConsultationReminder
@@ -75,6 +76,8 @@ class PrePrintReconciler:
         for bill in pending:
             key = bill.submission.number if bill.submission else bill.number
             found = listed is not None and (bill.term, key) in listed
+            if found:
+                continue
             self._repo.record_check(
                 bill.term,
                 bill.number,
@@ -147,6 +150,10 @@ class PrePrintReconciler:
             return True
         try:
             self._apply(bill, sub, result, publish=publish)
+            if bill.is_pre_print:
+                self._repo.record_check(
+                    bill.term, bill.number, CheckAspect.PROCESS, at=self._clock.now(), ok=True
+                )
         except StateCheckpointError:
             raise
         except ServiceUnavailableError as exc:
@@ -186,8 +193,59 @@ class PrePrintReconciler:
                 self._consultations.review_documents(news, result)
             self._consultations.results_published(news, result, publish=publish)
             return
+        now = self._clock.now()
+        today = now.astimezone(POLAND_TZ).date()
+        news = bill.model_copy(update={"submission": sub})
+        window = news.consultation
+        before = bill.consultation
+        check = self._repo.source_checks(bill.term, bill.number).get(CheckAspect.PROCESS)
+        last = check.last_success_at if check is not None else None
+        card = self._poster.card(bill)
+        change = None
         with self._repo.atomic():
             self._repo.save_submission(bill.term, bill.number, sub)
+            if (
+                window is not None
+                and window.is_open(today)
+                and not sub.consultation_results
+                and news.act is None
+                and news.summary.closure_date is None
+                and card is not None
+                and card.status is PublicationStatus.SENT
+                and (
+                    before is None
+                    or before.end != window.end
+                    or before.upcoming(today)
+                    or (
+                        window.start is not None
+                        and last is not None
+                        and last.astimezone(POLAND_TZ).date() < window.start
+                        and card.sent_at is not None
+                        and card.sent_at.astimezone(POLAND_TZ).date() < window.start
+                    )
+                )
+            ):
+                change = self._poster.record_change(
+                    StatusChange(
+                        term=bill.term,
+                        number=bill.number,
+                        old_fingerprint=bill.stages_fingerprint,
+                        new_fingerprint=synthetic_key(
+                            f"consultation/{window.start}/{window.end}", sub.number
+                        ),
+                        new_stages=[],
+                        consultation_opened=True,
+                        previous_deadline=before.end
+                        if before and before.end != window.end
+                        else None,
+                        detected_at=now,
+                    )
+                )
+                if change is not None:
+                    self._poster.prepare(news, change)
+        if change is not None:
+            result.changed += 1
+            self._poster.tell(news, change, result, publish=publish)
 
     @staticmethod
     def _results_appeared(bill: Bill, sub: BillSubmission) -> bool:

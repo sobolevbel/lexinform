@@ -1173,6 +1173,7 @@ MIGRATIONS: tuple[str, ...] = (
       AND NOT EXISTS (SELECT 1 FROM document_work w
         WHERE w.term=bills.term AND w.number=bills.number);
     """,
+    "ALTER TABLE status_changes ADD COLUMN previous_deadline TEXT;",
 )
 
 SCHEMA_VERSION = len(MIGRATIONS)
@@ -6920,8 +6921,9 @@ class SqliteBillRepository:
                                             new_stages_json, closure_detected, passed,
                                             content_changed, withdrawn, discontinued,
                                             amendments_json, supplements_json, detected_at,
-                                            consultation_opened, decision_changed)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                            consultation_opened, decision_changed,
+                                            previous_deadline)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     change.term,
@@ -6945,6 +6947,7 @@ class SqliteBillRepository:
                     change.detected_at.isoformat(),
                     int(change.consultation_opened),
                     int(change.decision_changed),
+                    change.previous_deadline.isoformat() if change.previous_deadline else None,
                 ),
             )
         except sqlite3.IntegrityError:

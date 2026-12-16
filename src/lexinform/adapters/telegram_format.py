@@ -727,6 +727,9 @@ class MessageFormatter:
         header = self._reply_header(
             EVENT_ICON.get(event, ICON["update"]), self._event_header(change, event), bill
         )
+        if change.previous_deadline is not None:
+            title = lb.consultation_rescheduled.format(date=self.fmt_date(change.previous_deadline))
+            header = self._reply_header(ICON["consultation"], title, bill)
         first_screen = ""
         changes_listed = False
         if self._attention_enabled or attention is not None:
@@ -2937,6 +2940,9 @@ class MessageFormatter:
         # is over says so and drops the ways to send an opinion (the letter stays: it names the
         # ministry and its e-mail). The end date is what the reader needs, so the range collapses
         # to it — and when the letter gave none, the timeline is what says the stage is behind.
+        if window.upcoming(today) and window.start is not None:
+            notice = lb.consultation_starts.format(start=self.fmt_date(window.start))
+            return self._field(ICON["consultation"], lb.consultation, esc(notice))
         if window.end is not None and not window.is_open(today):
             closed: str | None = f"{esc(lb.consultation_closed_on)} {self.fmt_date(window.end)}"
         elif window.end is None and not consultation_open(bill, today):
@@ -3350,6 +3356,8 @@ class MessageFormatter:
                 actions.append(senate)
         if not actions:
             # Say so, and name the next window, rather than leave the reader guessing.
+            if window is not None and phase is not None and phase.key == "pre_print":
+                return ""
             nothing = self._nothing_to_do(phase) if when_none else None
             return (
                 f"{ICON['action']} <b>{esc(lb.action_now)}:</b> {esc(nothing)}" if nothing else ""

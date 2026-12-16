@@ -340,6 +340,7 @@ class StatusChange(BaseModel):
     discontinued: bool = False
     """The term ended before the Sejm finished with the bill."""
     consultation_opened: bool = False
+    previous_deadline: dt.date | None = Field(default=None, exclude_if=lambda value: value is None)
     amendments: AmendmentsRecord | None = None
     """What the amendments announced by this change do (Senate resolution, "-A" report), when
     their document could be read and summarised."""

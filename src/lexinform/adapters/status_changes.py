@@ -15,6 +15,7 @@ def read_status_change(row: sqlite3.Row) -> StatusChange:
     return StatusChange(
         id=int(row["id"]),
         term=int(row["term"]),
+        previous_deadline=dict(row).get("previous_deadline"),
         consultation_opened=bool(row["consultation_opened"]),
         number=row["number"],
         old_fingerprint=row["old_fingerprint"],

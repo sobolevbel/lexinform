@@ -79,6 +79,8 @@ class Labels:
     pre_print_note: str
     consultation: str
     consultation_until: str
+    consultation_starts: str
+    consultation_rescheduled: str
     consultation_closed_on: str
     consultation_closed_undated: str
     consultation_hint: str
@@ -436,6 +438,8 @@ RU = Labels(
     ),
     consultation="Общественные консультации",
     consultation_until="до",
+    consultation_starts="приём замечаний начнётся {start}",
+    consultation_rescheduled="Срок консультаций изменился. Раньше замечания принимали до {date}",
     consultation_closed_on="завершились",
     consultation_closed_undated="завершились — срок был указан в письме",
     consultation_hint="мнение подаётся анкетой на сайте Сейма",
@@ -943,7 +947,7 @@ RU = Labels(
         "publication": "обычно несколько дней после подписи",
     },
     no_action_labels={
-        "pre_print": "пока ничего — следующая возможность: замечания в комиссию после I чтения",
+        "pre_print": "сведений об открытых консультациях пока нет",
         "decision_unknown": (
             "проверить документы по ссылке на Сейм; срок следующего действия пока неизвестен"
         ),
@@ -1211,6 +1215,8 @@ EN = Labels(
     ),
     consultation="Public consultation",
     consultation_until="until",
+    consultation_starts="opens on {start}",
+    consultation_rescheduled="Consultation deadline changed. Previous deadline was {date}",
     consultation_closed_on="closed on",
     consultation_closed_undated="closed — the deadline was in the letter",
     consultation_hint="opinions go in through the survey form (ankieta) on the Sejm website",
@@ -1700,7 +1706,7 @@ EN = Labels(
         "publication": "usually a few days after the signature",
     },
     no_action_labels={
-        "pre_print": "nothing yet — next chance: comments to the committee after the first reading",
+        "pre_print": "no open consultation has been announced yet",
         "decision_unknown": (
             "check the documents linked on the Sejm website; the next action's deadline is unknown"
         ),
