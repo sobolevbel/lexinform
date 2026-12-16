@@ -7044,11 +7044,22 @@ class SqliteBillRepository:
             ),
         )
 
-    def list_document_work(self, *, due: datetime) -> list[DocumentWork]:
+    def list_document_work(
+        self, *, due: datetime, channel_id: str | None = None
+    ) -> list[DocumentWork]:
         rows = self._conn.execute(
-            "SELECT * FROM document_work WHERE state='waiting' AND next_at <= ? "
-            "ORDER BY next_at, key",
-            (_utc_iso(due),),
+            """
+            SELECT w.* FROM document_work w
+            WHERE w.state='waiting' AND w.next_at <= ?
+            AND (? IS NULL OR EXISTS (
+                SELECT 1 FROM publications p
+                WHERE p.status_change_id=json_extract(w.work_json, '$.change_id')
+                AND p.channel_id=? AND p.kind='status_update' AND p.status='sent'
+                AND p.term=w.term AND p.number=w.number
+            ))
+            ORDER BY w.next_at, w.key
+            """,
+            (_utc_iso(due), channel_id, channel_id),
         ).fetchall()
         work = [read_document_work(self._conn, row) for row in rows]
         return [item for item in work if isinstance(item, DocumentWork)]
@@ -7186,22 +7197,38 @@ class SqliteBillRepository:
         ).fetchall()
         return [self._row_to_status_change(r) for r in rows]
 
-    def last_discovery_started_at(self) -> datetime | None:
+    def last_discovery_started_at(self, *, source: str | None = None) -> datetime | None:
         """Start of the last full run whose discovery phase completed (the watermark)."""
+        clause = "discovery_ok = 1"
+        params = [RunMode.RUN.value]
+        if source is not None:
+            if source not in ("sejm", "rcl", "wykaz"):
+                raise ValueError("Unknown discovery source")
+            clause = """CASE WHEN json_valid(report_json) THEN
+                CASE WHEN json_type(report_json, '$.discovery_sources') IS NULL
+                    THEN discovery_ok ELSE json_extract(report_json, ?) END
+                ELSE discovery_ok END = 1"""
+            params.append(f"$.discovery_sources.{source}")
         row = self._conn.execute(
-            "SELECT started_at FROM runs WHERE discovery_ok = 1 AND mode = ?"
+            f"SELECT started_at FROM runs WHERE mode = ? AND ({clause})"
             " ORDER BY started_at DESC LIMIT 1",
-            (RunMode.RUN.value,),
+            params,
         ).fetchone()
         return datetime.fromisoformat(row[0]) if row else None
 
     def prune_runs(self, *, before: datetime) -> int:
         """Forget run records started before `before`; their reports are in the log channel."""
+        protected = [
+            stamp.isoformat()
+            for source in ("sejm", "rcl", "wykaz")
+            if (stamp := self.last_discovery_started_at(source=source)) is not None
+        ]
         cur = self._conn.execute(
             "DELETE FROM runs WHERE started_at < ? AND id NOT IN"
             " (SELECT id FROM runs WHERE discovery_ok = 1 AND mode = 'run'"
-            " ORDER BY started_at DESC LIMIT 1)",
-            (before.isoformat(),),
+            " ORDER BY started_at DESC LIMIT 1)"
+            " AND started_at NOT IN (SELECT value FROM json_each(?))",
+            (before.isoformat(), json.dumps(protected)),
         )
         return int(cur.rowcount or 0)
 

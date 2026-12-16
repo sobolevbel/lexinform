@@ -738,17 +738,12 @@ class CommandAcknowledger(Protocol):
         ...
 
 
-class BillRepository(Protocol):
-    """Persistence of bills, publications, status changes and runs (SQLite in production).
-
-    The listings span every term: a `Bill` carries its own, and the services group by `bill.term`
-    where an API path needs one. Only the end-of-term methods, which serve the zasada
-    dyskontynuacji, are scoped to a term. The command methods keep one row per Telegram update.
-    """
-
+class DocumentWorkRepository(Protocol):
     def save_document_work(self, work: DocumentWork) -> None: ...
 
-    def list_document_work(self, *, due: datetime) -> list[DocumentWork]: ...
+    def list_document_work(
+        self, *, due: datetime, channel_id: str | None = None
+    ) -> list[DocumentWork]: ...
 
     def save_revision_application_work(self, work: AmendmentRevisionApplicationWork) -> None: ...
 
@@ -768,6 +763,15 @@ class BillRepository(Protocol):
         work_key: str | None = None,
         problem: str | None = None,
     ) -> None: ...
+
+
+class BillRepository(DocumentWorkRepository, Protocol):
+    """Persistence of bills, publications, status changes and runs (SQLite in production).
+
+    The listings span every term: a `Bill` carries its own, and the services group by `bill.term`
+    where an API path needs one. Only the end-of-term methods, which serve the zasada
+    dyskontynuacji, are scoped to a term. The command methods keep one row per Telegram update.
+    """
 
     def migrate(self) -> None: ...
 
@@ -1619,7 +1623,7 @@ class BillRepository(Protocol):
         """Mark the bill's held changes as sent inside `message_id`; returns how many."""
         ...
 
-    def last_discovery_started_at(self) -> datetime | None: ...
+    def last_discovery_started_at(self, *, source: str | None = None) -> datetime | None: ...
 
     def prune_runs(self, *, before: datetime) -> int:
         """Delete run records started before `before`; returns how many."""

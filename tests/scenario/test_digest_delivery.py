@@ -331,3 +331,17 @@ def test_a_dry_run_does_not_release_or_reserve_digest_work() -> None:
 
     assert w.repo.publication_by_id(source.id) == before
     assert w.repo.digest_owner(source.id) is None
+
+
+def test_stale_digest_reports_once_without_releasing_the_event() -> None:
+    w = World(reader_attention="on", attention_roundup="daily")
+    source = queued_event(w)
+    assert source.id is not None, "queued_event returns a persisted publication"
+    w.clock.advance(days=15)
+    calls = len(w.notifier.calls)
+    service = w.container.delivery_service(dry_run=False)
+    report = service.run()
+    service.run()
+    assert report.attention_notifications["digest_oldest_minutes"] >= 14 * 24 * 60
+    assert len(w.notifier.calls) == calls + 1
+    assert w.repo.publication_by_id(source.id) == source

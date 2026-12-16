@@ -98,7 +98,7 @@ class DeliveryNotifier:
                     Bill.model_validate_json(plan.bill_json), plan.participation
                 ).consultation
                 unavailable = window is None or window.end is None
-            approved_digest = plan.destination == "digest_only" and pub.id in digest_owners
-            if overdue or unavailable or approved_digest:
-                warnings.append((pub.id, pub.status.value, pub.attempts, pub.error))
+            if overdue or unavailable or plan.destination == "digest_only":
+                status = "approved" if pub.id in digest_owners else pub.status.value
+                warnings.append((pub.id, status, pub.attempts, pub.error))
         return hashlib.sha256(json.dumps(warnings).encode()).hexdigest()

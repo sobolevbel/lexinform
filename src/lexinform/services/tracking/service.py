@@ -877,9 +877,11 @@ class StatusTrackingService:
         )
 
     def _retry_documents(self, result: TrackingResult, *, publish: bool, may_wait: bool) -> None:
-        if self._analysis is None or result.fatal_error is not None:
+        if not publish or self._analysis is None or result.fatal_error is not None:
             return
-        for work in self._repo.list_document_work(due=self._clock.now()):
+        for work in self._repo.list_document_work(
+            due=self._clock.now(), channel_id=self._options.channel_id
+        ):
             try:
                 self._retry_document(work, result, publish=publish, may_wait=may_wait)
             except ServiceUnavailableError as exc:

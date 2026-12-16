@@ -139,6 +139,7 @@ def test_mixed_work_roundtrip_preserves_legacy_and_never_activates_application(
     world.repo.save_revision_application_work(work)
     assert world.repo.dump() == saved
     assert world.repo.list_document_work(due=work.next_at) == [legacy]
+    assert not world.repo.list_document_work(due=work.next_at, channel_id="unrelated")
     assert world.repo.list_revision_application_work(due=work.next_at) == [work]
     assert (
         world.repo.list_revision_application_work(due=work.next_at - dt.timedelta(seconds=1)) == []

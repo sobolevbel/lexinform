@@ -1910,7 +1910,15 @@ class Poster:
         now = self._clock.now()
         if queue.oldest_digest_at is not None:
             metrics["digest_queued_events"] = queue.digest_events
-            metrics["digest_awaiting_approval"] = queue.unassigned_digest_events
+            paused = sum(
+                self.delivery_paused(pub)
+                for pub in self._repo.list_digest_candidates(
+                    self._channel_id, eligible_before=now + timedelta(seconds=1)
+                )
+            )
+            if paused:
+                metrics["digest_paused"] = paused
+            metrics["digest_awaiting_approval"] = max(0, queue.unassigned_digest_events - paused)
             metrics["digest_oldest_minutes"] = max(
                 0, int((now - queue.oldest_digest_at).total_seconds() // 60)
             )

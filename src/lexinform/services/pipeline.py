@@ -148,7 +148,7 @@ class DailyPipeline:
         self._memo_retention = timedelta(days=analysis_memo_retention_days)
         self._full_track_weekday = full_track_weekday
 
-    def resolve_since(self, requested: datetime | None) -> datetime:
+    def resolve_since(self, requested: datetime | None, *, source: str | None = None) -> datetime:
         """Discovery watermark: the start of the last run that completed discovery, minus overlap.
 
         Publishing or analysis errors do not hold the watermark back: bills are stored on discovery
@@ -156,7 +156,7 @@ class DailyPipeline:
         """
         if requested is not None:
             return requested
-        last = self._repo.last_discovery_started_at()
+        last = self._repo.last_discovery_started_at(source=source)
         if last is not None:
             return last - self._overlap
         return self._clock.now() - self._first_run_lookback
@@ -187,7 +187,14 @@ class DailyPipeline:
             self._digest.start_run()
         try:
             self._repo.migrate()
-            report.since = self.resolve_since(opts.since)
+            report.since = self.resolve_since(opts.since, source="sejm")
+            if opts.discover:
+                report.discovery_sources = {"sejm": False}
+                if opts.rcl and self._rcl_discovery is not None:
+                    report.rcl_since = self.resolve_since(opts.since, source="rcl")
+                    report.discovery_sources["rcl"] = False
+                if opts.wykaz and self._wykaz_discovery is not None:
+                    report.discovery_sources["wykaz"] = False
             if opts.dry_run:
                 self._repo.begin()
             run_id = self._repo.start_run(report)
@@ -382,7 +389,9 @@ class DailyPipeline:
                 self._phase(
                     report,
                     "rcl discovery",
-                    lambda: self._discover_rcl(current, since, report, named_by_register),
+                    lambda: self._discover_rcl(
+                        current, report.rcl_since or since, report, named_by_register
+                    ),
                 )
         if self._text_prefilter is not None:
             self._phase(report, "text prefilter", lambda: self._prefilter_text(opts, report))
@@ -470,6 +479,7 @@ class DailyPipeline:
     def _discover(self, term: int, since: datetime, report: RunReport) -> None:
         discovered = self._discovery.discover(term, since, pre_print=self._pre_print)
         report.discovery_ok = not discovered.errors
+        report.discovery_sources["sejm"] = report.discovery_ok
         for error in discovered.errors:
             if isinstance(error, SejmApiUnavailableError):
                 report.sejm_discovery_unavailable = True
@@ -491,9 +501,10 @@ class DailyPipeline:
         )
         try:
             discovered = self._rcl_discovery.discover(term, since, from_register=from_register)
-        except ServiceUnavailableError:
+        except Exception:
             report.discovery_ok = False
             raise
+        report.discovery_sources["rcl"] = not discovered.failed
         report.rcl_discovered = discovered.new
         report.rcl_prefilter_hits = discovered.prefilter_hits
         report.prefilter_rejected = [*(report.prefilter_rejected or []), *discovered.rejected]
@@ -508,6 +519,7 @@ class DailyPipeline:
             "run() starts this phase only with wykaz discovery"
         )
         discovered = self._wykaz_discovery.discover(term, since)
+        report.discovery_sources["wykaz"] = True
         report.wykaz_discovered = discovered.new
         report.over_on_arrival += discovered.over
         return discovered.on_rcl
@@ -629,11 +641,18 @@ class DailyPipeline:
     def _track(self, opts: RunOptions, report: RunReport) -> None:
         """Daily, only the bills the API listed as modified; once a week, or whenever discovery
         did not run, every followed bill, in case something moved without a visible change."""
-        full = opts.full_track or not opts.discover or not report.discovery_ok or self._full_day()
+        full = (
+            opts.full_track
+            or not opts.discover
+            or not report.discovery_sources.get("sejm")
+            or self._full_day()
+        )
+        # One tracking query spans both sources, including backdated RCL rows after recovery.
+        since = min(report.since, report.rcl_since or report.since)
         tracked = self._tracking.check_updates(
             keep_delivery_attempts=True,
             publish=opts.publish,
-            changed_since=None if full else report.since,
+            changed_since=None if full else since,
         )
         failed = self._merge_tracking(report, tracked, opts)
         if self._analysis.stopped:

@@ -260,3 +260,28 @@ def test_exhausted_sejm_budget_keeps_discovery_watermark_for_recovery(
     assert w.run().published == 1
     assert w.repo.last_discovery_started_at() == w.clock.now()
     assert len(w.publisher.new_bills) == 2
+
+
+@pytest.mark.parametrize("workers", [1, 4])
+def test_source_recovery_uses_independent_success_times(workers: int) -> None:
+    w = World(workers=workers)
+    baseline = w.clock.now()
+    w.run(since=None)
+    w.clock.advance(days=2)
+    w.rcl.outages.add("list_projects")
+    partial = w.run(since=None)
+    assert partial.discovery_sources["sejm"] and not partial.discovery_sources["rcl"]
+    assert not partial.discovery_ok
+    w.clock.advance(days=2)
+    w.rcl.outages.clear()
+    w.gateway.outages.add("iter_processes")
+    recovery = w.run(since=None)
+    assert recovery.since == partial.started_at - timedelta(days=1)
+    assert recovery.rcl_since == baseline - timedelta(days=1)
+    assert not recovery.discovery_sources["sejm"] and recovery.discovery_sources["rcl"]
+    w.repo.prune_runs(before=w.clock.now() + timedelta(days=1))
+    w.gateway.outages.clear()
+    final = w.run(since=None)
+    assert final.since == recovery.since
+    assert final.rcl_since == recovery.started_at - timedelta(days=1)
+    assert final.discovery_ok

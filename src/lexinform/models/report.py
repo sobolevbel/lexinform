@@ -145,6 +145,12 @@ class RunReport(BaseModel):
     )
     term: Annotated[int | None, ReportField(role="metadata")] = None
     discovery_ok: Annotated[bool, ReportField(role="metadata")] = False
+    discovery_sources: Annotated[dict[str, bool], ReportField(role="metadata")] = Field(
+        default_factory=dict, exclude_if=lambda value: not value
+    )
+    rcl_since: Annotated[dt.datetime | None, ReportField(role="metadata")] = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     sejm_discovery_unavailable: Annotated[
         bool, ReportField("discovery", "Sejm discovery unavailable", row=5)
     ] = Field(default=False, exclude_if=lambda value: not value)
@@ -334,7 +340,10 @@ class RunReport(BaseModel):
         metrics = {
             key: count for key, count in sorted(self.attention.items()) if has_report_content(count)
         }
-        if metrics.get("digest_queued_events", 0) <= metrics.get("digest_awaiting_approval", 0):
+        if (
+            metrics.get("digest_queued_events", 0) <= metrics.get("digest_awaiting_approval", 0)
+            and metrics.get("digest_oldest_minutes", 0) < 14 * 24 * 60
+        ):
             for key in (
                 "digest_queued_events",
                 "digest_awaiting_approval",
