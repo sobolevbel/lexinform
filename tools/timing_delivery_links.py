@@ -263,7 +263,12 @@ class TimingDeliveryLinks:
             if (
                 version.card_context_profile == "continuation-v1"
                 and version.formatter_version
-                in {"telegram-format-v2", "telegram-format-v3", "telegram-format-v4"}
+                in {
+                    "telegram-format-v2",
+                    "telegram-format-v3",
+                    "telegram-format-v4",
+                    "telegram-format-v5",
+                }
                 and verify_card_content(self.connection, version, retained=True) == identity
             ):
                 return version.language

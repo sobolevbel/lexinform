@@ -766,6 +766,7 @@ class DigestService:
                                     bill_json="",
                                     rendered_text=rendered_part.text,
                                     digest_event_ids=rendered_part.event_ids,
+                                    digest_mentioned_ids=rendered_part.mentioned_event_ids,
                                     policy_version="attention-v1",
                                     digest_ref=week.ref,
                                     approve_label=self._approve

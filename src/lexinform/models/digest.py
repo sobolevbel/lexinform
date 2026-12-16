@@ -196,3 +196,4 @@ class DigestPart(BaseModel):
 
     text: str
     event_ids: tuple[int, ...] = ()
+    mentioned_event_ids: tuple[int, ...] | None = None

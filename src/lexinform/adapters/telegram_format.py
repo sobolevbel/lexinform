@@ -1811,7 +1811,8 @@ class MessageFormatter:
         if draft:
             head += f"\n\n{DIGEST_DRAFT_NOTE}"
         windows = [self._digest_window(w) for w in week.consultations if w.deadline is not None]
-        news = [self._digest_line(entry) for entry in _week_news(week)]
+        entries = _week_news(week)
+        news = [self._digest_line(entry) for entry in entries]
         sittings = [self._digest_sitting(item, group) for item, group in _week_sittings(week)]
         tail = [self._digest_stats(week), self._support_block(week.month)]
         if draft and (week.pending_events or week.unknown_deliveries or week.checks_incomplete):
@@ -1838,7 +1839,13 @@ class MessageFormatter:
             caps[caps.index(max(caps))] -= 1
             text = compose(caps)
         events = () if draft else _week_events(week)
-        return (DigestPart(text=text, event_ids=events),)
+        visible = {
+            identity for entry in entries[: caps[1]] for identity in entry.source_publication_ids
+        }
+        mentioned = (
+            tuple(identity for identity in events if identity in visible) if events else None
+        )
+        return (DigestPart(text=text, event_ids=events, mentioned_event_ids=mentioned),)
 
     def _digest_section(self, icon: str, title: str, rows: list[str], cap: int) -> str:
         """A titled section capped at `cap` rows, saying how many it left out."""

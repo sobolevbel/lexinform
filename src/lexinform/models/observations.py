@@ -1,7 +1,7 @@
 import datetime as dt
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from lexinform.models.attention import AttentionAssessment
 from lexinform.models.delivery import DeliverySchedule
@@ -54,6 +54,9 @@ class DeliveryPlan(BaseModel):
     proposed_destination: Literal["direct", "digest_only"] | None = None
     digest_eligible_at: dt.datetime | None = None
     digest_event_ids: tuple[int, ...] = ()
+    digest_mentioned_ids: tuple[int, ...] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     effective_rule_refs: tuple[str, ...] = ()
     continuation_ids: tuple[int, ...] = ()
     continuation_parent: int | None = None

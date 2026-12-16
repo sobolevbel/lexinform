@@ -349,6 +349,28 @@ def test_a_routine_step_is_covered_by_the_digest_without_a_line_of_its_own() -> 
 
     assert "UDER106" not in part.text and "— Президент подписал закон" in part.text
     assert part.event_ids == (164,) and draft.event_ids == ()
+    assert part.mentioned_event_ids == () and draft.mentioned_event_ids is None
+
+
+def test_digest_counts_only_the_news_rows_that_fit() -> None:
+    week = Digest(
+        ref="2026-W42",
+        since=dt.date(2026, 10, 12),
+        until=dt.date(2026, 10, 18),
+        updates=tuple(
+            _entry(
+                str(i),
+                kind=PublicationKind.STATUS_UPDATE,
+                event="signed",
+                source_publication_ids=(i,),
+            )
+            for i in range(1, 13)
+        ),
+    )
+    for language in ("ru", "en"):
+        (part,) = MessageFormatter(language).digest_layout(week)
+        assert part.event_ids == tuple(range(1, 13))
+        assert part.mentioned_event_ids == tuple(range(1, 9))
 
 
 def test_a_bill_is_one_line_named_by_the_post_that_says_most() -> None:
