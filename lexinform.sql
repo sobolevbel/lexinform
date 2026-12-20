@@ -10432,7 +10432,13 @@ INSERT INTO "commands" VALUES(79370169,'-1004460742180',915,'/digest publish ref
 📣 Публикация: <a href="https://t.me/lex_inform_pl/242">сообщение 242</a>
 
 2026-W49 posted to the channel',0,0);
-INSERT INTO "commands" VALUES(79370170,'-1004460742180',978,'/digest publish ref=2026-W51','2026-12-20T12:56:21.163993+00:00',NULL,NULL,NULL,'{"update_id":79370170,"chat_id":"-1004460742180","message_id":978,"text":"/digest publish ref=2026-W51","received_at":"2026-12-20T12:56:21.163993Z","actor_id":352346680,"author_signature":null,"acknowledgement_id":null,"run_requested":false}','https://github.com/sobolevbel/lexinform/actions/runs/50627996235',NULL,NULL,NULL,NULL,0,0);
+INSERT INTO "commands" VALUES(79370170,'-1004460742180',978,'/digest publish ref=2026-W51','2026-12-20T12:56:21.163993+00:00',NULL,'digest (message 264): 2026-W51 posted to the channel','2026-12-20T12:59:12+00:00','{"update_id":79370170,"chat_id":"-1004460742180","message_id":978,"text":"/digest publish ref=2026-W51","received_at":"2026-12-20T12:56:21.163993Z","actor_id":352346680,"author_signature":null,"acknowledgement_id":null,"run_requested":false}','https://github.com/sobolevbel/lexinform/actions/runs/50627996235',NULL,NULL,NULL,'🗞 <b>Дайджест</b> · <code>/digest publish ref=2026-W51</code>
+
+<code>/request 79370170</code>
+
+📣 Публикация: <a href="https://t.me/lex_inform_pl/264">сообщение 264</a>
+
+2026-W51 posted to the channel',0,0);
 CREATE TABLE computation_results (
         result_id TEXT PRIMARY KEY,
         provider TEXT NOT NULL,
