@@ -10841,7 +10841,7 @@ INSERT INTO "commands" VALUES(79370175,'-1004460742180',993,'/skip RCL/12418162'
 <i>Регламентируются оформление и передача карт отпечатков пальцев, включая карты иностранцев для административных целей.</i>
 
 silenced: it will not be analysed or posted; its card (message 268) stays and is still followed',0,0);
-INSERT INTO "commands" VALUES(79370176,'-1004460742180',995,'/forget RCL/12418162','2026-12-21T22:41:17+00:00',NULL,'RCL/12418162 forgotten: forgotten: message 268; it will not be posted again (skipped_prefilter)','2026-12-21T22:42:55+00:00','{"update_id":79370176,"chat_id":"-1004460742180","message_id":995,"text":"/forget RCL/12418162","received_at":"2026-12-21T22:41:17Z","actor_id":null,"author_signature":null,"acknowledgement_id":996,"run_requested":false}','https://github.com/sobolevbel/lexinform/actions/runs/50916760071',NULL,NULL,NULL,'🗑 <b>Карточка отвязана</b> · <code>/forget RCL/12418162</code>
+INSERT INTO "commands" VALUES(79370176,'-1004460742180',995,'/forget RCL/12418162','2026-12-21T22:41:17+00:00','2026-12-21T22:43:05+00:00','RCL/12418162 forgotten: forgotten: message 268; it will not be posted again (skipped_prefilter)','2026-12-21T22:42:55+00:00','{"update_id":79370176,"chat_id":"-1004460742180","message_id":995,"text":"/forget RCL/12418162","received_at":"2026-12-21T22:41:17Z","actor_id":null,"author_signature":null,"acknowledgement_id":996,"run_requested":false}','https://github.com/sobolevbel/lexinform/actions/runs/50916760071',NULL,NULL,NULL,'🗑 <b>Карточка отвязана</b> · <code>/forget RCL/12418162</code>
 
 <code>/request 79370176</code>
 
