@@ -10439,7 +10439,7 @@ INSERT INTO "commands" VALUES(79370170,'-1004460742180',978,'/digest publish ref
 📣 Публикация: <a href="https://t.me/lex_inform_pl/264">сообщение 264</a>
 
 2026-W51 posted to the channel',0,0);
-INSERT INTO "commands" VALUES(79370172,'-1004460742180',985,'/analyze UD491','2026-12-21T16:09:05+00:00',NULL,'WPL/UD491 analysed: the card is in the channel already (message 141)','2026-12-21T16:10:57+00:00','{"update_id":79370172,"chat_id":"-1004460742180","message_id":985,"text":"/analyze UD491","received_at":"2026-12-21T16:09:05Z","actor_id":null,"author_signature":null,"acknowledgement_id":986,"run_requested":false}','https://github.com/sobolevbel/lexinform/actions/runs/50842400599',NULL,NULL,NULL,'🤖 <b>Анализ</b> · <code>/analyze UD491</code>
+INSERT INTO "commands" VALUES(79370172,'-1004460742180',985,'/analyze UD491','2026-12-21T16:09:05+00:00','2026-12-21T16:11:07+00:00','WPL/UD491 analysed: the card is in the channel already (message 141)','2026-12-21T16:10:57+00:00','{"update_id":79370172,"chat_id":"-1004460742180","message_id":985,"text":"/analyze UD491","received_at":"2026-12-21T16:09:05Z","actor_id":null,"author_signature":null,"acknowledgement_id":986,"run_requested":false}','https://github.com/sobolevbel/lexinform/actions/runs/50842400599',NULL,NULL,NULL,'🤖 <b>Анализ</b> · <code>/analyze UD491</code>
 
 <code>/request 79370172</code>
 
