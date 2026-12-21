@@ -10450,7 +10450,50 @@ INSERT INTO "commands" VALUES(79370172,'-1004460742180',985,'/analyze UD491','20
 <i>Планируются жёсткие изменения правил получения и восстановления польского гражданства.</i>
 
 the card is in the channel already (message 141)',0,0);
-INSERT INTO "commands" VALUES(79370173,'-1004460742180',987,'/preview WPL/UD491','2026-12-21T16:11:25.992174+00:00',NULL,NULL,NULL,'{"update_id":79370173,"chat_id":"-1004460742180","message_id":987,"text":"/preview WPL/UD491","received_at":"2026-12-21T16:11:25.992174Z","actor_id":352346680,"author_signature":null,"acknowledgement_id":null,"run_requested":false}','https://github.com/sobolevbel/lexinform/actions/runs/50842872239',NULL,NULL,NULL,NULL,0,0);
+INSERT INTO "commands" VALUES(79370173,'-1004460742180',987,'/preview WPL/UD491','2026-12-21T16:11:25.992174+00:00',NULL,'WPL/UD491 preview: the card in the channel is message 141','2026-12-21T16:14:01+00:00','{"update_id":79370173,"chat_id":"-1004460742180","message_id":987,"text":"/preview WPL/UD491","received_at":"2026-12-21T16:11:25.992174Z","actor_id":352346680,"author_signature":null,"acknowledgement_id":null,"run_requested":false}','https://github.com/sobolevbel/lexinform/actions/runs/50842872239',NULL,NULL,NULL,'👁 <b>Предпросмотр</b> · <code>/preview WPL/UD491</code>
+
+<code>/request 79370173</code>
+
+<b>UD491</b> · <a href="https://www.gov.pl/web/premier/wplip-rm">Projekt ustawy o zmianie ustawy o obywatelstwie polskim oraz niektórych innych ustaw</a>
+🔴 relevant · importance 5/5 · category legal_stay · gpt-5.1-2025-11-13 on metadata_only
+<i>Планируются жёсткие изменения правил получения и восстановления польского гражданства.</i>
+
+the card in the channel is message 141
+
+<b>Тест на гражданство · UD491</b>
+📜 <b>План правительства</b>
+
+O obywatelstwie polskim oraz niektórych innych ustaw
+
+⏳ <i>Это пока только намерение: текста проекта ещё нет. Запись в плане работ правительства от 27 окт 2026. Разбор текста придёт ответом в эту же ветку, когда проект опубликуют на RCL и начнутся публичные консультации.</i>
+
+👥 <b>Кого касается:</b> иностранцы, подающие на признание гражданином РП; лица, восстанавливающие польское гражданство; иностранцы польского происхождения и обладатели Карты Поляка; иностранцы с постоянным или долгосрочным пребыванием в Польше
+
+💡 <b>Что это значит на практике:</b> Получение гражданства станет сложнее: дольше ждать нужного стажа, сдавать экзамен, подтверждать язык на уровне B2, доходы и жильё. Упрощённое восстановление гражданства станет возможным лишь до 2030 года, а ранее выданные решения легче отменят при выявлении нарушений.
+
+👉 <b>Что можно сделать сейчас:</b> можно заявить интерес к работам над проектом (zgłoszenie zainteresowania): закон допускает это с публикации плана — письмом органу, который готовит проект: Ministerstwo Spraw Wewnętrznych i Administracji · <a href="https://www.gov.pl/web/mswia/kontakt">адреса канцелярии, ePUAP и e-Doręczenia</a>
+
+🔑 <b>Ключевые изменения</b>
+• Увеличение минимального срока легального проживания перед признанием гражданином
+• Обязательная клятва верности и экзамен по знанию Польши для заявителей
+• Требование центра жизненных интересов и налоговой резиденции в Польше
+• Минимальный доход, самодостаточность и обязательный титул к жилью
+• Закрытие упрощённого восстановления гражданства после 31.12.2030 и лёгкая отмена решений
+
+🗺 <b>Путь:</b> план ● → RCL → Сейм → комиссии → II и III чтение → Сенат → Президент → Dz.U. → в силе
+⏭ <b>Что дальше:</b> публикация проекта на RCL и общественные консультации, затем комитеты Совета министров, Rada Ministrów и внесение в Сейм · принятие правительством: IV кв. 2026
+
+🏛 <b>Стадия:</b> проект внесён в план работ правительства, текста ещё нет
+✍️ <b>Инициатор:</b> правительственный — <a href="https://www.gov.pl/web/mswia">Ministerstwo Spraw Wewnętrznych i Administracji</a> · номер в wykazie prac RM: UD491
+📄 <b>Внесён в план работ:</b> 27 окт 2026
+ℹ️ <i>Оценка по описанию из плана работ правительства: текста проекта ещё не существует.</i>
+
+🔴 <b>Важность:</b> ●●●●● 5/5
+🏷 <b>Категория:</b> легализация пребывания
+
+🔗 <a href="https://www.gov.pl/web/premier/projekt-ustawy-o-zmianie-ustawy-o-obywatelstwie-polskim-oraz-niektorych-innych-ustaw">Запись в плане работ</a> | <a href="https://www.gov.pl/web/premier/wplip-rm">Wykaz prac RM</a>
+
+#UD491 #важность5 #легализация #Украина #wykazRM',0,0);
 CREATE TABLE computation_results (
         result_id TEXT PRIMARY KEY,
         provider TEXT NOT NULL,
