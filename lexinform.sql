@@ -10832,7 +10832,7 @@ O obywatelstwie polskim oraz niektórych innych ustaw
 🔗 <a href="https://www.gov.pl/web/premier/projekt-ustawy-o-zmianie-ustawy-o-obywatelstwie-polskim-oraz-niektorych-innych-ustaw">Запись в плане работ</a> | <a href="https://www.gov.pl/web/premier/wplip-rm">Wykaz prac RM</a>
 
 #UD491 #важность5 #легализация #Украина #wykazRM',0,0);
-INSERT INTO "commands" VALUES(79370175,'-1004460742180',993,'/skip RCL/12418162','2026-12-21T22:40:04+00:00',NULL,'RCL/12418162 silenced: silenced: it will not be analysed or posted; its card (message 268) stays and is still followed','2026-12-21T22:42:30+00:00','{"update_id":79370175,"chat_id":"-1004460742180","message_id":993,"text":"/skip RCL/12418162","received_at":"2026-12-21T22:40:04Z","actor_id":null,"author_signature":null,"acknowledgement_id":994,"run_requested":false}','https://github.com/sobolevbel/lexinform/actions/runs/50916760071',NULL,NULL,NULL,'🔇 <b>Исключён из анализа</b> · <code>/skip RCL/12418162</code>
+INSERT INTO "commands" VALUES(79370175,'-1004460742180',993,'/skip RCL/12418162','2026-12-21T22:40:04+00:00','2026-12-21T22:42:40+00:00','RCL/12418162 silenced: silenced: it will not be analysed or posted; its card (message 268) stays and is still followed','2026-12-21T22:42:30+00:00','{"update_id":79370175,"chat_id":"-1004460742180","message_id":993,"text":"/skip RCL/12418162","received_at":"2026-12-21T22:40:04Z","actor_id":null,"author_signature":null,"acknowledgement_id":994,"run_requested":false}','https://github.com/sobolevbel/lexinform/actions/runs/50916760071',NULL,NULL,NULL,'🔇 <b>Исключён из анализа</b> · <code>/skip RCL/12418162</code>
 
 <code>/request 79370175</code>
 
