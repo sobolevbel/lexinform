@@ -10450,7 +10450,7 @@ INSERT INTO "commands" VALUES(79370172,'-1004460742180',985,'/analyze UD491','20
 <i>Планируются жёсткие изменения правил получения и восстановления польского гражданства.</i>
 
 the card is in the channel already (message 141)',0,0);
-INSERT INTO "commands" VALUES(79370173,'-1004460742180',987,'/preview WPL/UD491','2026-12-21T16:11:25.992174+00:00',NULL,'WPL/UD491 preview: the card in the channel is message 141','2026-12-21T16:14:01+00:00','{"update_id":79370173,"chat_id":"-1004460742180","message_id":987,"text":"/preview WPL/UD491","received_at":"2026-12-21T16:11:25.992174Z","actor_id":352346680,"author_signature":null,"acknowledgement_id":null,"run_requested":false}','https://github.com/sobolevbel/lexinform/actions/runs/50842872239',NULL,NULL,NULL,'👁 <b>Предпросмотр</b> · <code>/preview WPL/UD491</code>
+INSERT INTO "commands" VALUES(79370173,'-1004460742180',987,'/preview WPL/UD491','2026-12-21T16:11:25.992174+00:00','2026-12-21T16:14:09+00:00','WPL/UD491 preview: the card in the channel is message 141','2026-12-21T16:14:01+00:00','{"update_id":79370173,"chat_id":"-1004460742180","message_id":987,"text":"/preview WPL/UD491","received_at":"2026-12-21T16:11:25.992174Z","actor_id":352346680,"author_signature":null,"acknowledgement_id":null,"run_requested":false}','https://github.com/sobolevbel/lexinform/actions/runs/50842872239',NULL,NULL,NULL,'👁 <b>Предпросмотр</b> · <code>/preview WPL/UD491</code>
 
 <code>/request 79370173</code>
 
