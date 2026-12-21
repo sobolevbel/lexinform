@@ -10832,6 +10832,7 @@ O obywatelstwie polskim oraz niektórych innych ustaw
 🔗 <a href="https://www.gov.pl/web/premier/projekt-ustawy-o-zmianie-ustawy-o-obywatelstwie-polskim-oraz-niektorych-innych-ustaw">Запись в плане работ</a> | <a href="https://www.gov.pl/web/premier/wplip-rm">Wykaz prac RM</a>
 
 #UD491 #важность5 #легализация #Украина #wykazRM',0,0);
+INSERT INTO "commands" VALUES(79370175,'-1004460742180',993,'/skip RCL/12418162','2026-12-21T22:40:04+00:00',NULL,NULL,NULL,'{"update_id":79370175,"chat_id":"-1004460742180","message_id":993,"text":"/skip RCL/12418162","received_at":"2026-12-21T22:40:04Z","actor_id":null,"author_signature":null,"acknowledgement_id":994,"run_requested":false}','https://github.com/sobolevbel/lexinform/actions/runs/50916760071',NULL,NULL,NULL,NULL,0,0);
 CREATE TABLE computation_results (
         result_id TEXT PRIMARY KEY,
         provider TEXT NOT NULL,
@@ -14662,7 +14663,7 @@ INSERT INTO "llm_batches" VALUES('batch_6b23d08deb7081908c222b7deaed760a','opena
 INSERT INTO "llm_batches" VALUES('batch_6b257968a09081908e3b4ba0b944abb0','openai','amendments','2026-12-18T18:20:24+00:00','ended','2026-12-18T18:35:17+00:00','2026-12-18T18:35:17+00:00',2,0.106264,'2026-12-18T18:35:26+00:00');
 INSERT INTO "llm_batches" VALUES('batch_6b267c9715f08190aea2e8a7dae8c044','openai','analysis','2026-12-19T12:46:15+00:00','ended','2026-12-19T13:05:40+00:00','2026-12-19T13:05:40+00:00',2,1.6083820000000002e+00,'2026-12-19T13:05:49+00:00');
 INSERT INTO "llm_batches" VALUES('batch_6b29531a41688190bb653db0895e055e','openai','analysis','2026-12-21T16:26:02+00:00','ended','2026-12-21T18:18:02+00:00','2026-12-21T18:18:02+00:00',2,2.26309999999999983e-01,'2026-12-21T18:18:12+00:00');
-INSERT INTO "llm_batches" VALUES('batch_6b29a085ac5c8190b81ef5b6ed19b6dc','openai','analysis','2026-12-21T21:56:21+00:00','ended','2026-12-21T22:42:13+00:00','2026-12-21T22:42:13+00:00',1,0.277776,NULL);
+INSERT INTO "llm_batches" VALUES('batch_6b29a085ac5c8190b81ef5b6ed19b6dc','openai','analysis','2026-12-21T21:56:21+00:00','ended','2026-12-21T22:42:13+00:00','2026-12-21T22:42:13+00:00',1,0.277776,'2026-12-21T22:42:23+00:00');
 CREATE TABLE physical_captures (
     capture_id TEXT PRIMARY KEY NOT NULL,
     artifact_sha256 TEXT NOT NULL REFERENCES artifacts(sha256),
