@@ -10503,6 +10503,7 @@ CREATE TABLE commands (
         handled_at TEXT,
         reply TEXT
     , executed_at TEXT, incoming_json TEXT, workflow_url TEXT, publication_id INTEGER, work_json TEXT, completed_work_json TEXT, rendered_reply TEXT, failed INTEGER NOT NULL DEFAULT 0, final_answer_pending INTEGER NOT NULL DEFAULT 0);
+INSERT INTO "commands" VALUES(-1797876947992,'codex',0,'/name RCL/12418158 Фейковое гражданство | Редакторское название UD491 по поручению владельца канала','2026-12-21T18:15:47.992938+00:00',NULL,NULL,NULL,'{"update_id":-1797876947992,"chat_id":"codex","message_id":0,"text":"/name RCL/12418158 Фейковое гражданство | Редакторское название UD491 по поручению владельца канала","received_at":"2026-12-21T18:15:47.992938Z","actor_id":null,"author_signature":"Codex","acknowledgement_id":null,"run_requested":false}','https://github.com/sobolevbel/lexinform/actions/runs/50867140868',NULL,NULL,NULL,NULL,0,0);
 INSERT INTO "commands" VALUES(79369966,'-1004460742180',23,'/help','2026-09-11T14:00:34+00:00','2026-09-11T14:01:22+00:00','help','2026-09-11T14:01:22+00:00',NULL,NULL,NULL,NULL,NULL,NULL,0,0);
 INSERT INTO "commands" VALUES(79369967,'-1004460742180',26,'/analyze 1039','2026-09-11T14:43:20+00:00','2026-09-11T14:44:07+00:00','1039 analysed (message 21)','2026-09-11T14:44:07+00:00',NULL,NULL,NULL,NULL,NULL,NULL,0,0);
 INSERT INTO "commands" VALUES(79369968,'-1004460742180',28,'/analyze 1040','2026-09-11T14:43:28+00:00','2026-09-11T14:44:31+00:00','1040 analysed (message 22)','2026-09-11T14:44:31+00:00',NULL,NULL,NULL,NULL,NULL,NULL,0,0);
@@ -14578,7 +14579,7 @@ INSERT INTO "llm_batches" VALUES('batch_6b23d07bdb14819095e08aae966d3216','opena
 INSERT INTO "llm_batches" VALUES('batch_6b23d08deb7081908c222b7deaed760a','openai','amendments','2026-12-17T12:07:42+00:00','ended','2026-12-17T15:41:56+00:00','2026-12-17T15:41:56+00:00',1,0.071225,'2026-12-17T15:42:06+00:00');
 INSERT INTO "llm_batches" VALUES('batch_6b257968a09081908e3b4ba0b944abb0','openai','amendments','2026-12-18T18:20:24+00:00','ended','2026-12-18T18:35:17+00:00','2026-12-18T18:35:17+00:00',2,0.106264,'2026-12-18T18:35:26+00:00');
 INSERT INTO "llm_batches" VALUES('batch_6b267c9715f08190aea2e8a7dae8c044','openai','analysis','2026-12-19T12:46:15+00:00','ended','2026-12-19T13:05:40+00:00','2026-12-19T13:05:40+00:00',2,1.6083820000000002e+00,'2026-12-19T13:05:49+00:00');
-INSERT INTO "llm_batches" VALUES('batch_6b29531a41688190bb653db0895e055e','openai','analysis','2026-12-21T16:26:02+00:00','ended','2026-12-21T18:18:02+00:00','2026-12-21T18:18:02+00:00',2,2.26309999999999983e-01,NULL);
+INSERT INTO "llm_batches" VALUES('batch_6b29531a41688190bb653db0895e055e','openai','analysis','2026-12-21T16:26:02+00:00','ended','2026-12-21T18:18:02+00:00','2026-12-21T18:18:02+00:00',2,2.26309999999999983e-01,'2026-12-21T18:18:12+00:00');
 CREATE TABLE physical_captures (
     capture_id TEXT PRIMARY KEY NOT NULL,
     artifact_sha256 TEXT NOT NULL REFERENCES artifacts(sha256),
