@@ -188,3 +188,34 @@ def test_senate_silence_keeps_the_procedure_and_receipt_certainty(
     assert "Передача пока не подтверждена" in text
     assert ("Дата поступления в Сенат не подтверждена" in text) is not exact
     assert "закон у Президента" not in text
+
+
+def test_a_refused_senate_act_does_not_stop_the_next_act_from_being_updated() -> None:
+    w = _passed()
+    w.add_bill("3040", "Projekt ustawy o Karcie Polaka", stages=COMMITTEE_STAGES)
+    w.clock.advance(days=1)
+    w.touch("3040", w.clock.now())
+    w.run()
+    w.set_stages("3040", PASSED)
+    w.clock.advance(days=1)
+    w.touch("3040", w.clock.now(), passed=True)
+    other_url = ACT_URL.replace("2169", "2170")
+    previous = _act()
+    other = _act(url=other_url, title="Ustawa o Karcie Polaka", print_number="850")
+    w.senate.put("o cudzoziemcach", previous)
+    w.senate.put("o Karcie Polaka", other)
+    w.run()
+    w.run()
+    assert w.bill("3039").senate == previous
+    assert w.bill("3040").senate == other
+    w.senate.refused_urls.add(ACT_URL)
+    w.senate.calls.clear()
+    updated = other.model_copy(update={"committee_sittings": (dt.date(2026, 9, 10),)})
+    w.senate.put("o Karcie Polaka", updated)
+
+    report = w.run()
+
+    assert w.senate.calls == [f"read {ACT_URL}", f"read {other_url}"]
+    assert any("senate: druk 3039:" in error for error in report.errors)
+    assert w.bill("3039").senate == previous
+    assert w.bill("3040").senate == updated

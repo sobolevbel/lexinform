@@ -407,3 +407,22 @@ def test_regulation_publication_is_read_only_from_its_journal_field(
 
     assert project.published_eli == expected
     assert project.is_open and not project.sent_to_sejm and not project.is_over
+
+
+def test_rcl_browser_challenge_is_not_downloaded_as_a_document() -> None:
+    challenge = '<!DOCTYPE html><html><script>window["bobcmn"] = "/TSPD/";</script></html>'
+    client = _client(lambda request: httpx.Response(200, text=challenge))
+
+    with pytest.raises(RclUnavailableError, match="request rejected") as error:
+        client.download("https://rcl.test/docs/dokument814652.docx")
+
+    failure = error.value.download_failure
+    assert failure is not None, "a challenge is recorded as a refused download"
+    assert (failure.reason, failure.status_code) == ("rejected_response", 200)
+
+
+def test_refused_rcl_listing_is_a_source_outage() -> None:
+    client = _client(lambda request: httpx.Response(403))
+
+    with pytest.raises(RclUnavailableError, match=r"/lista: HTTP 403"):
+        list(client.list_projects(modified_since=date(2026, 12, 25)))

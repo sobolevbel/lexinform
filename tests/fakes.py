@@ -21,6 +21,7 @@ from lexinform.errors import (
     OrkaUnreachableError,
     RclUnavailableError,
     SejmApiUnavailableError,
+    SenateActRefusedError,
     SenateUnavailableError,
     TelegramUnavailableError,
     WykazUnavailableError,
@@ -477,6 +478,7 @@ class FakeSenateGateway:
     """`SenateGateway` over the acts the Senate lists, keyed by the Sejm's `titleFinal`."""
 
     acts: dict[str, SenateAct] = field(default_factory=dict)
+    refused_urls: set[str] = field(default_factory=set)
     resolutions: dict[tuple[str, date], tuple[str, str]] = field(default_factory=dict)
     outage: bool = False
     calls: list[str] = field(default_factory=list)
@@ -494,6 +496,8 @@ class FakeSenateGateway:
         self.calls.append(f"read {url}")
         if self.outage:
             raise SenateUnavailableError("senat.gov.pl does not answer")
+        if url in self.refused_urls:
+            raise SenateActRefusedError(f"GET {url}: HTTP 403")
         return next(a for a in self.acts.values() if a.url == url)
 
     def close(self) -> None:

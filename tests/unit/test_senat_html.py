@@ -12,7 +12,7 @@ from lexinform.adapters.senat_html import (
     parse_committee,
     parse_listing,
 )
-from lexinform.errors import SenateUnavailableError
+from lexinform.errors import SenateActRefusedError, SenateUnavailableError
 from lexinform.models import SenateCommittee, senate_title_matches
 from tests.conftest import SENAT_FIXTURES
 
@@ -329,3 +329,13 @@ def test_amendments_resolution_links_exact_print_in_paginated_sitting() -> None:
         assert client.amendment_resolution("315", adopted) is None
     finally:
         client.close()
+
+
+def test_only_a_refused_act_page_reports_an_act_specific_failure() -> None:
+    client = _client(lambda request: httpx.Response(403))
+
+    with pytest.raises(SenateActRefusedError, match="HTTP 403"):
+        client.read_act(f"https://www.senat.gov.pl{ACT_PATH}")
+    with pytest.raises(SenateUnavailableError, match="HTTP 403") as listing:
+        client.find_act(JAPAN, passed_on=dt.date(2026, 9, 18))
+    assert type(listing.value) is SenateUnavailableError

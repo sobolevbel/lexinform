@@ -21,7 +21,7 @@ from bs4 import BeautifulSoup, Tag
 
 from lexinform.adapters.browser_identity import BROWSER_HEADERS
 from lexinform.adapters.retries import backoff_delay
-from lexinform.errors import SenateUnavailableError
+from lexinform.errors import SenateActRefusedError, SenateUnavailableError
 from lexinform.models import (
     SENATE_BASE_URL,
     SenateAct,
@@ -288,7 +288,7 @@ class SenateClient:
         return found
 
     def read_act(self, url: str) -> SenateAct:
-        html = self._get(url)
+        html = self._get(url, forbidden_error=SenateActRefusedError)
         assert html is not None, "only a listing page may be missing"
         act = parse_act(html, url)
         return act.model_copy(
@@ -317,7 +317,13 @@ class SenateClient:
                 return committee
         return self._committees[committee.id]
 
-    def _get(self, url: str, *, missing_ok: bool = False) -> str | None:
+    def _get(
+        self,
+        url: str,
+        *,
+        missing_ok: bool = False,
+        forbidden_error: type[SenateUnavailableError] = SenateUnavailableError,
+    ) -> str | None:
         """The page's text; None for a 404 where `missing_ok` (a listing page past the last)."""
         if url.startswith(SENATE_BASE_URL) and self._base_url != SENATE_BASE_URL:
             url = self._base_url + url.removeprefix(SENATE_BASE_URL)
@@ -335,6 +341,8 @@ class SenateClient:
                 continue
             if response.status_code == 404 and missing_ok:
                 return None
+            if response.status_code == 403:
+                raise forbidden_error(f"GET {url}: HTTP 403")
             if response.status_code >= 400:
                 if response.status_code < 500 and response.status_code != 429:
                     raise SenateUnavailableError(f"GET {url}: HTTP {response.status_code}")

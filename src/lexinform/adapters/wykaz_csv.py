@@ -58,7 +58,7 @@ _COLUMNS = {
 _REQUIRED = frozenset({"number", "title", "kind", "published_at", "web_url"})
 
 
-class WykazPageError(RuntimeError):
+class WykazPageError(WykazUnavailableError):
     """A register that does not look like what we expect (columns gone, nothing parsable)."""
 
 
@@ -183,10 +183,19 @@ class WykazClient:
         # The whole register in one file: discovery and tracking of one run share this download,
         # and a client lives for one run. Re-reading it per phase would cost 10 MB each time.
         self._entries: tuple[WykazEntry, ...] | None = None
+        self._failure: tuple[type[WykazUnavailableError], str] | None = None
 
     def entries(self) -> tuple[WykazEntry, ...]:
+        # Discovery and tracking share the same register attempt.
+        if self._failure is not None:
+            error, message = self._failure
+            raise error(message)
         if self._entries is None:
-            self._entries = parse_register(self._download())
+            try:
+                self._entries = parse_register(self._download())
+            except WykazUnavailableError as exc:
+                self._failure = type(exc), str(exc)
+                raise
         return self._entries
 
     def find(self, number: str) -> WykazEntry | None:

@@ -1051,6 +1051,24 @@ def test_restore_of_a_v1_dump_applies_every_later_migration(
         " VALUES (1, 10, 'RPW/1/2026', 'status_update', 'sent', '@legacy', 7,"
         " '2026-09-01T05:00:00+00:00', '2026-09-01T05:00:01+00:00')"
     )
+    legacy.execute(
+        "INSERT INTO bills (term, number, title, change_date, status, summary_json, last_error,"
+        " first_seen_at, last_checked_at) VALUES (10, 'RCL/12418201', 't', '2026-12-22',"
+        " 'document_unsupported', ?, ?, '2026-12-22', '2026-12-22')",
+        (
+            json.dumps(
+                {
+                    "term": 10,
+                    "number": "RCL/12418201",
+                    "title": "t",
+                    "document_type": "projekt ustawy",
+                    "change_date": "2026-12-22T00:00:00Z",
+                }
+            ),
+            "text prefilter: unsupported: https://legislacja.rcl.gov.pl/docs//2/"
+            "12418201/13247307/13247308/dokument814652.docx: no readable body",
+        ),
+    )
     legacy_dump = "\n".join(legacy.iterdump()) + "\n"  # the v1 release wrote no version line
     legacy.close()
     repo = SqliteBillRepository(tmp_path / "current.db")
@@ -1083,6 +1101,8 @@ def test_restore_of_a_v1_dump_applies_every_later_migration(
     assert "telegram_chat_id" not in publication.model_dump_json()
     assert revived.last_error == reason
     assert revived.rcl is None
+    challenged = repo.get(10, "RCL/12418201")
+    assert challenged is not None and challenged.status is BillStatus.TEXT_PREFILTER_PENDING
     assert repo.last_discovery_started_at() is not None  # v2 backfill: ok -> discovery_ok
     assert list(repo.iter_physical_captures()) == []
     assert repo.get_physical_metadata("a" * 64) is None

@@ -307,7 +307,7 @@ class SejmApiClient:
     def list_committee_sittings(self, term: int, code: str) -> tuple[CommitteeSitting, ...]:
         data = self._get_json(
             f"/sejm/term{term}/committees/{quote(code)}/sittings",
-            json_failure_group=f"/sejm/term{term}/committees/*/sittings",
+            route_failure_group=f"/sejm/term{term}/committees/*/sittings",
         )
         if not isinstance(data, list):
             raise SejmApiError(f"Unexpected /committees/{code}/sittings payload")
@@ -340,10 +340,10 @@ class SejmApiClient:
         path: str,
         params: dict[str, str | int] | None = None,
         *,
-        json_failure_group: str = "",
+        route_failure_group: str = "",
     ) -> Any:
         return self._request(
-            "GET", path, httpx.Response.json, params=params, json_failure_group=json_failure_group
+            "GET", path, httpx.Response.json, params=params, route_failure_group=route_failure_group
         )
 
     def _get_listing(self, path: str, params: dict[str, str | int] | None = None) -> Any:
@@ -367,12 +367,12 @@ class SejmApiClient:
         params: dict[str, str | int] | None = None,
         stream: bool = False,
         headers: dict[str, str] | None = None,
-        json_failure_group: str = "",
+        route_failure_group: str = "",
     ) -> T:
         request_url = self._client.build_request(method, url).url
         host_budget = (request_url.host, "")
-        json_budget = (request_url.host, json_failure_group)
-        budgets = (host_budget, json_budget) if json_failure_group else (host_budget,)
+        route_budget = (request_url.host, route_failure_group)
+        budgets = (host_budget, route_budget) if route_failure_group else (host_budget,)
         path = request_url.copy_with(query=None).raw_path.decode("ascii")
         attempt = 0
         while True:
@@ -391,7 +391,9 @@ class SejmApiClient:
                 response = self._client.send(request, stream=stream)
             except httpx.TransportError as exc:
                 if attempt > self._max_retries:
-                    self._record_failure(host_budget)
+                    self._record_failure(
+                        route_budget if isinstance(exc, httpx.ReadTimeout) else host_budget
+                    )
                     raise SejmApiUnavailableError(
                         f"{method} {url} failed after {attempt} attempts: {exc}"
                     ).with_download_details("transport_error") from exc
@@ -420,7 +422,7 @@ class SejmApiClient:
                     f"{len(response.content)} bytes"
                 )
                 if attempt > self._max_retries:
-                    self._record_failure(json_budget)
+                    self._record_failure(route_budget)
                     raise SejmApiUnavailableError(
                         f"{method} {path}: invalid JSON after {attempt} attempts ({details})"
                     ).with_download_details(

@@ -3,7 +3,7 @@
 import logging
 from zoneinfo import ZoneInfo
 
-from lexinform.errors import ServiceUnavailableError
+from lexinform.errors import SenateActRefusedError, ServiceUnavailableError
 from lexinform.models import Bill, SenateAct, next_phase
 from lexinform.ports import BillRepository, Clock, SejmGateway, SenateGateway
 from lexinform.services.tracking_result import TrackingResult
@@ -38,6 +38,10 @@ class SenateWatcher:
                 continue
             try:
                 act = self._read(bill)
+            except SenateActRefusedError as exc:
+                result.partial_errors.append(f"senate: druk {bill.number}: {exc.describe()}")
+                log.warning("senate page of %s refused: %s", bill.number, exc)
+                continue
             except ServiceUnavailableError as exc:
                 result.partial_errors.append(f"senate: {exc.describe()}")
                 log.error("senate tracking stopped: %s", exc.describe())

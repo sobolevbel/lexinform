@@ -92,6 +92,10 @@ class SenateUnavailableError(ServiceUnavailableError):
     system = "senat.gov.pl"
 
 
+class SenateActRefusedError(SenateUnavailableError):
+    """The Senate refused one act page."""
+
+
 class OrkaUnreachableError(DownloadError):
     """orka.sejm.gov.pl did not hand over the file — deliberately a per-bill problem.
 

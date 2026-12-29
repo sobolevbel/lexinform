@@ -786,3 +786,9 @@ the explicit project-type reason; source metadata, documents and command history
 
 `status_changes.previous_deadline` stores the prior confirmed date for a rescheduled consultation.
 Existing events keep NULL and their original JSON representation. No messages are backfilled.
+
+
+## RCL document retry (v78)
+
+Reopens the prefilter for RCL/12418201 when the stored decision still describes the HTML response
+served at the project DOCX URL. The original source observation is retained.

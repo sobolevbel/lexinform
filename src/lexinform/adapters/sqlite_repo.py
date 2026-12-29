@@ -1174,6 +1174,15 @@ MIGRATIONS: tuple[str, ...] = (
         WHERE w.term=bills.term AND w.number=bills.number);
     """,
     "ALTER TABLE status_changes ADD COLUMN previous_deadline TEXT;",
+    """
+    UPDATE bills SET status = 'text_prefilter_pending'
+    WHERE term = 10 AND number = 'RCL/12418201' AND status = 'document_unsupported'
+      AND last_error = 'text prefilter: unsupported: https://legislacja.rcl.gov.pl/docs//2/'
+          || '12418201/13247307/13247308/dokument814652.docx: no readable body'
+      AND analysis_json IS NULL AND ready_analysis_json IS NULL AND analysis_attempts = 0
+      AND NOT EXISTS (SELECT 1 FROM publications p
+        WHERE p.term = bills.term AND p.number = bills.number);
+    """,
 )
 
 SCHEMA_VERSION = len(MIGRATIONS)

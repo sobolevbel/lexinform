@@ -229,6 +229,10 @@ class RclClient:
                 return response
             if response.status_code >= 400:
                 response.close()
+                if url == "/lista" and response.status_code == 403:
+                    raise self._down(f"{method} {url}: HTTP 403").with_download_details(
+                        "http_status", status_code=403
+                    )
                 raise RclPageError(
                     f"{method} {url}: HTTP {response.status_code}"
                 ).with_download_details("http_status", status_code=response.status_code)
@@ -247,7 +251,9 @@ class RclClient:
 
 def _is_rejected_html(body: bytes) -> bool:
     head = body[:2048].lower()
-    return b"<title>" in head and _REJECTED_TITLE.encode() in head
+    return (b"<title>" in head and _REJECTED_TITLE.encode() in head) or (
+        head.lstrip().startswith(b"<!doctype html") and b"/tspd/" in head and b'"bobcmn"' in head
+    )
 
 
 @dataclass(frozen=True)

@@ -173,3 +173,29 @@ def test_a_transport_error_ends_the_phase() -> None:
 
     with pytest.raises(WykazUnavailableError, match="attempt"):
         _client(handler).entries()
+
+
+@pytest.mark.parametrize("transport_failure", [True, False])
+def test_discovery_and_tracking_share_a_failed_register_read(transport_failure: bool) -> None:
+    downloads = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal downloads
+        if not request.url.path.endswith(".csv"):
+            return httpx.Response(200, text=PAGE)
+        downloads += 1
+        if transport_failure:
+            raise httpx.ReadTimeout("stalled", request=request)
+        return httpx.Response(200, text="<html>Not a CSV</html>")
+
+    error = WykazUnavailableError if transport_failure else WykazPageError
+    client = _client(handler)
+    with pytest.raises(error) as first:
+        client.entries()
+    with pytest.raises(error) as second:
+        client.find("UD408")
+
+    assert isinstance(first.value, WykazUnavailableError)
+    assert str(second.value) == str(first.value)
+    assert downloads == (3 if transport_failure else 1)
+    assert _client(_serving()).find("UD408") is not None

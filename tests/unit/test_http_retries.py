@@ -154,15 +154,15 @@ def test_bot_not_in_the_channel_is_an_outage() -> None:
         _telegram(forbidden).send_message("@c", "x")
 
 
-@pytest.mark.parametrize("failure", ["timeout", "429", "503"])
+@pytest.mark.parametrize("failure", ["connect_timeout", "429", "503"])
 def test_sejm_outage_budget_bounds_requests_across_endpoints(failure: str) -> None:
     calls: list[str] = []
     delays: list[float] = []
 
     def unavailable(request: httpx.Request) -> httpx.Response:
         calls.append(request.url.path)
-        if failure == "timeout":
-            raise httpx.ReadTimeout("upstream stalled")
+        if failure == "connect_timeout":
+            raise httpx.ConnectTimeout("connection stalled")
         return httpx.Response(int(failure))
 
     client = SejmApiClient(transport=httpx.MockTransport(unavailable), sleep=delays.append)
@@ -191,20 +191,27 @@ def test_sejm_outage_budget_bounds_requests_across_endpoints(failure: str) -> No
         client.close()
 
 
-def test_malformed_committee_listings_do_not_exhaust_the_sejm_host_budget() -> None:
+@pytest.mark.parametrize(
+    "failure, message", [("html", "invalid JSON after 4 attempts"), ("timeout", "read stalled")]
+)
+def test_committee_listing_failures_do_not_exhaust_the_sejm_host_budget(
+    failure: str, message: str
+) -> None:
     calls: list[str] = []
     delays: list[float] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
         calls.append(request.url.path)
         if "/committees/" in request.url.path:
+            if failure == "timeout":
+                raise httpx.ReadTimeout("read stalled", request=request)
             return httpx.Response(200, html="<html>Request Rejected</html>")
         return httpx.Response(200, json=[])
 
     client = SejmApiClient(transport=httpx.MockTransport(handler), sleep=delays.append)
     try:
         for code in ("CNT", "DER", "DIM"):
-            with pytest.raises(SejmApiUnavailableError, match="invalid JSON after 4 attempts"):
+            with pytest.raises(SejmApiUnavailableError, match=message):
                 client.list_committee_sittings(10, code)
         with pytest.raises(
             SejmApiUnavailableError, match=r"/committees/\*/sittings request failure budget"
