@@ -5,7 +5,7 @@ description: Investigate recurring Lexinform tracking and delivery defects using
 
 # Offline bug hunt
 
-Start with the recurring defect classes in [`docs/BUGS.md`](../../../docs/BUGS.md)
+Start with [recurring defects](../../../docs/development/failure-patterns.md)
 and the area rules linked from [`AGENTS.md`](../../../AGENTS.md). Choose a
 failure pattern and a cohort that could disprove it. Look for existing probes in
 the external corpus checkout under `checks/`, especially the tracker,

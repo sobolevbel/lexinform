@@ -5,8 +5,8 @@ description: "Проверить здоровье production state или диа
 
 # source-command-state
 
-For a health review, inspect an isolated restored copy of the `state`-branch dump read-only. Default to
-the previous 14 days unless the request supplies another period.
+For a health review inspect a [private state copy](../../../CONTRIBUTING.md#against-production-data)
+read-only. Record the SHA. Never run the pipeline. Default to the previous 14 days.
 
 Review run/cost summaries, GitHub Actions, bill statuses and errors, publication states, tracking
 freshness, open entry-into-force work, and wykaz backlog. Treat stale `pending` as non-retriable,

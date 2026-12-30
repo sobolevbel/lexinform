@@ -5,15 +5,16 @@ description: "Аудировать последние прогоны на коп
 
 # source-command-last-run
 
-Use for the migrated `last-run` command. Restore the `state` dump into `/tmp` and inspect it
-read-only; never run `lexinform run` against that database.
+Inspect a [private state copy](../../../CONTRIBUTING.md#against-production-data) read-only.
+Report its SHA and correlate each run by ID and time. A checkpoint may be mid-run.
+Never run the pipeline, including dry runs.
 
 Take the number of runs from the arguments, only the latest one by default. Compare each
 selected run's report with rows created or changed in `bills`, `publications`, and
 `runs`. Reconcile discovery, prefilter, analysis, publication, cost, and phase timing counters.
 Investigate every permanent skip, exhausted retry, stale pending publication, and score-qualified
-analysis lacking a sent card. Render affected `show`/`preview` output and verify the reader's
-action, next step, dates, stage, and links against the source.
+analysis lacking a sent card. Verify the reader's action, next step, dates, stage and links
+against the source. Keep live lookups on a separate copy. Current previews cannot prove delivery.
 
 Read the run's own log (`gh run view <id> --log`), not only its report, for what does not look
 like an ordinary day: "new" objects dated years back, a block of uniform rows from one applicant

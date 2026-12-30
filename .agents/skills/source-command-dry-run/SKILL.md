@@ -1,21 +1,18 @@
 ---
-name: "source-command-dry-run"
-description: "Безопасно выполнить полный dry run на копии production state и оценить сообщения читателю"
+name: source-command-dry-run
+description: Preview a Lexinform pipeline run with live sources on a private copy. Exclude read-only audits.
 ---
 
-# source-command-dry-run
+# Preview reader messages
 
-Use for the migrated `dry-run` command. Fetch and restore the `state` dump into `/tmp` with an
-explicit temporary `LEXINFORM_DB_PATH`; never touch the configured database. Stop if restore
-fails.
+Use the [state copy and dry-run commands](../../../CONTRIBUTING.md#against-production-data)
+in a dedicated shell. Stop if fetch or restore fails. Never reuse an audit database.
 
-Run `lexinform run --dry-run --max-analyze 0` by default. Dry runs make real triage calls; every
-other model call is prepared as a batch request and never submitted, so no analysis or card of a
-new bill appears. Lift that limit only when the request explicitly asks for triage verdicts, then
-cap it and report cost. Honour
-requested `--since`, `--full-track`, and `--no-rcl` options. Treat RCL outages as findings, not a
-reason to silently retry or alter code.
+Default to the [preview without model calls](../../../CONTRIBUTING.md#dry-run-with-live-sources).
+Keep change review disabled even when the user requests first-pass triage. In that case
+cap first analyses, report the cost and leave batch submission off. Enable paid change review
+only when it falls within the user's request.
 
-Report phase counters, costs, errors, and every would-be reader message verbatim. Rank reader
-impact anomalies (wrong action, wrong next step, source outage, stuck record), finish with the
-run's health, and do not modify code.
+Honor requested `--since`, `--full-track` and `--no-rcl` options. Report source failures,
+phase counts, costs and every would-be reader message verbatim. Rank anomalies by reader
+impact and note the coverage lost to disabled calls or unavailable sources. Do not edit code.

@@ -9,20 +9,16 @@ argument-hint: [сколько прогонов, по умолчанию 1] [н�
 
 ## Подготовка
 
+Восстанови [отдельную копию state](../../CONTRIBUTING.md#against-production-data).
+Укажи SHA в отчёте. Для запросов к источникам и предпросмотра используй вторую копию.
+
 ```bash
-git fetch -q origin state
-git log --oneline -3 origin/state                  # когда дамп писался последний раз
-git show origin/state:lexinform.sql > /tmp/lexinform-state.sql
-export LEXINFORM_DB_PATH=/tmp/lexinform-runs.db
-rm -f "$LEXINFORM_DB_PATH"
-uv run lexinform db init && uv run lexinform db restore /tmp/lexinform-state.sql
-sqlite3 "$LEXINFORM_DB_PATH" "select id, started_at, finished_at, since, mode, ok from runs order by started_at desc limit 5"
-sqlite3 "$LEXINFORM_DB_PATH" "select report_json from runs where id = <ID>" | python3 -m json.tool
+sqlite3 -readonly "$LEXINFORM_DB_PATH" "select id, started_at, finished_at, since, mode, ok from runs order by started_at desc limit 5"
+sqlite3 -readonly "$LEXINFORM_DB_PATH" "select report_json from runs where id = <ID>" | python3 -m json.tool
 ```
 
-Дамп пишется в конце прогона, так что последний коммит `state` — это и есть последний разобранный
-прогон. Если в канале есть отчёт, которого нет в `runs`, прогон упал до `db dump` — это первая
-находка.
+Ветка `state` может содержать промежуточную запись. Сопоставь идентификатор и время прогона
+с его логом в Actions. Проверь итоговый шаг сохранения, прежде чем объяснять пропуск в `runs`.
 
 ## 1. Сходятся ли счётчики отчёта с базой
 
@@ -85,11 +81,11 @@ where last_error like '%text prefilter%' order by last_checked_at desc limit 20;
 
 ```bash
 uv run lexinform show <номер>      # источник: стадии, вложения, строка базы
-uv run lexinform preview <номер>   # карточка ровно так, как её рендерит прод
+uv run lexinform preview <номер>   # предпросмотр в текущей версии кода
 ```
 
-- сверь `preview` с тем, что в канале (если текст канала дали в аргументах): расхождение значит,
-  что карточка дрейфанула, а `CardRefresher` её не переписал;
+- сопоставь текст канала с сохранённой версией сообщения. Расхождение с сегодняшним
+  `preview` само по себе не доказывает сбой обновления карточки.
 - **стадия против источника**: для RCL прочитай живую страницу тем же парсером и сравни
   `current_stage` и `status` со `stages_json`; для Сейма — `process_stages` (последняя
   содержательная стадия, не последний узел: `End` «Uchwalono» появляется на третьем чтении);

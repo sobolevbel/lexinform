@@ -1,17 +1,18 @@
 ---
-name: "source-command-migration"
-description: "Добавить и проверить append-only миграцию SQLite для lexinform"
+name: source-command-migration
+description: Add or verify an append-only SQLite schema migration for the Lexinform bot.
 ---
 
-# source-command-migration
+# SQLite migration
 
-Use for the migrated `migration` command. First confirm the value cannot be derived from existing
-data; derived next-step state is never persisted.
+Check whether the value can be derived. Never store the computed next step.
+Follow the [database rules](../../../.claude/rules/database.md) and
+[migration checklist](../../../CONTRIBUTING.md#database-schema-and-migrations).
+For a changed on-disk representation, also check [reader compatibility](../source-command-state-format/SKILL.md).
 
-Append exactly one forward-only SQL migration to `MIGRATIONS` in `sqlite_repo.py`; never edit or
-reorder deployed entries. Update models and row mappings with defaults compatible with old JSON.
-Extend the legacy-dump migration test and add behaviour coverage. Run the full gate, then restore
-a fresh `state`-branch dump in `/tmp`, check its schema version, and read a known bill.
+Add behavior coverage alongside the legacy restore test. Verify the migrated version and a
+known bill on a [fresh copy](../../../CONTRIBUTING.md#against-production-data). Report the
+state SHA. If unavailable, identify the unverified migration risk.
 
-Document any enduring invariant in `AGENTS.md` when it affects future changes. Commit the coherent
-migration, model, tests, and documentation together; never attempt a downgrade.
+Record the version and rationale in the [schema reference](../../../docs/reference/database.md).
+Keep migration, models, tests and documentation in one commit after verification.

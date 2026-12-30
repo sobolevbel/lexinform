@@ -8,13 +8,11 @@ argument-hint: [--days N]
 
 ## Подготовка
 
+Восстанови [отдельную копию state](../../CONTRIBUTING.md#against-production-data).
+Укажи SHA в отчёте. Не запускай конвейер даже в режиме dry run.
+
 ```bash
-git fetch -q origin state
-git log --oneline -5 origin/state          # когда дамп писался последний раз
-git show origin/state:lexinform.sql > /tmp/lexinform-state.sql
-export LEXINFORM_DB_PATH=/tmp/lexinform-state.db
-rm -f "$LEXINFORM_DB_PATH"
-uv run lexinform db init && uv run lexinform db restore /tmp/lexinform-state.sql
+git log --oneline -5 origin/state
 uv run lexinform runs --days 14
 uv run lexinform cost --days 14
 gh run list --workflow daily.yml -L 10     # шли ли запуски и зелёные ли они
@@ -22,7 +20,7 @@ gh run list --workflow daily.yml -L 10     # шли ли запуски и зе�
 
 ## Что проверить в базе
 
-`sqlite3 "$LEXINFORM_DB_PATH"`, и сравни с тем, что должно быть по инвариантам:
+`sqlite3 -readonly "$LEXINFORM_DB_PATH"`, и сравни с тем, что должно быть по инвариантам:
 
 - распределение `bills.status`; отдельно всё, что кончается на `_failed`, и всё с непустым
   `last_error` — с `analysis_attempts` (исчерпанный бюджет попыток сам не оживёт,

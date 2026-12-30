@@ -1,18 +1,15 @@
 ---
-name: "source-command-check"
-description: "Прогнать и при необходимости починить полный локальный quality gate проекта"
+name: source-command-check
+description: Run the Lexinform pre-commit checks and diagnose or fix failures within the requested scope.
 ---
 
-# source-command-check
+# Local checks
 
-Run `make check` for the bot and tools. It checks formatting without editing files.
-Use `make format` when fixing formatting, then review the diff for unrelated edits.
-For documentation or web changes, use the corresponding gates in
-[`CONTRIBUTING.md`](../../../CONTRIBUTING.md).
+Run `make check`. Add the [relevant checks](../../../CONTRIBUTING.md#the-check-before-every-commit)
+for docs, web or HTTP wiring. A focused test run does not replace the full check before commit.
 
-Fix root causes, not configuration or suppressions: no `type: ignore`, local imports, `noqa`, or
-weakened type/lint rules. Prefer unit tests. Use `World` for behavior that spans services or
-durable lifecycle boundaries. Run integration tests only when an adapter/network change warrants them.
+If fixes are requested, diagnose the first failure, check the intended behavior before changing
+assertions and rerun after fixing it. Keep lint and type settings intact. Use `make format` only
+for formatting fixes and review the diff for unrelated edits.
 
-Re-run the full gate after changes. If the request contains `--commit <message>`, commit only
-after a green gate, with that English message and no push.
+Report any skipped or failing checks. Honor `--commit <message>` after a clean run.

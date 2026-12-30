@@ -8,22 +8,17 @@ argument-hint: <номер: 2799 | RPW/29075/2026 | RCL/12412103 | WPL/UD408>
 
 ## Подготовка
 
-```bash
-git fetch -q origin state
-git show origin/state:lexinform.sql > /tmp/lexinform-state.sql
-export LEXINFORM_DB_PATH=/tmp/lexinform-bill.db
-rm -f "$LEXINFORM_DB_PATH"
-uv run lexinform db init && uv run lexinform db restore /tmp/lexinform-state.sql
-```
+Восстанови [отдельную копию state](../../CONTRIBUTING.md#against-production-data).
+Укажи SHA в отчёте. Для запросов к источникам и предпросмотра используй вторую копию.
 
 ## Что собрать
 
 ```bash
-uv run lexinform show $1        # API (или RCL/wykaz) + стадии + вложения + строка из базы
-uv run lexinform preview $1     # карточка, как её увидит читатель (если есть анализ)
+uv run --frozen lexinform show "$1"        # API (или RCL/wykaz) + стадии + вложения + строка из базы
+uv run --frozen lexinform preview "$1"     # карточка, как её увидит читатель (если есть анализ)
 ```
 
-и строки базы (`sqlite3 "$LEXINFORM_DB_PATH"`):
+Сверь сохранённые данные через `sqlite3 -readonly "$LEXINFORM_DB_PATH"`.
 
 - `bills`: `status`, `prefilter_hits`, `analysis_attempts`, `last_error`, `discontinued_at`,
   `stages_fingerprint`, `linked_wykaz_number`, `supplements_json`, `first_seen_at`;

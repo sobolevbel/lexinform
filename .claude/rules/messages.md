@@ -36,6 +36,15 @@ paths:
 
 # Sittings, messages and delivery
 
+## Reader decisions
+
+- Cards own the current stage. Keep it out of the model's analysis and never estimate passage
+  probability. Name committees, keep Polish abbreviations and show «Важность» without a scale legend.
+- Give the next step and the action available now. Include a verified destination for each action.
+  For RCL, ask readers to write in Polish and quote the wykaz number when available.
+- Announce Dz.U. separately with one summary sentence. Tell each sitting or hearing once per
+  joint group. See [reader examples](../../README.md#what-readers-get).
+
 ## Sittings
 
 - **Sittings go out as one roundup per run, never as replies under cards** (2026-10-01).
@@ -165,8 +174,8 @@ paths:
   without the difference when none is stored. (`SKIPPED_JOINT` is gone; v21 maps it to
   `analysis_pending`.)
 - **A document filed to a print is told once; the bill remembers.** `additional_prints` list
-  filings; `models.supplement_kind` keeps the government's position, the OSR and an opinion with
-  remarks, drops housekeeping. `bills.supplements_json` (v18) is what the channel was told, written
+  filings. Report the government's position on a bill it did not write and the OSR. Exclude
+  opinions and housekeeping. `bills.supplements_json` (v18) is what the channel was told, written
   last by `_remember_supplements` only when the print was read; None = never recorded, and first
   sight seeds it silently. Each new document is digested against the current analysis
   (`AnalysisService.digest_supplement`) after the change row exists, and its numbers go into

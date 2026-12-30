@@ -230,8 +230,8 @@ uv run lexinform run
 
 The first run publishes nothing from the past: only bills modified after the watermark (default:
 last 24 hours). `--since YYYY-MM-DD` starts earlier; `--no-publish` seeds the database silently.
-`--dry-run` still asks the triage model (the analysis is queued, never submitted); add
-`--max-analyze 0` to try the pipeline without paying.
+`--dry-run` can still pay for triage and change review. For a preview without model
+calls, follow the [dry-run instructions](CONTRIBUTING.md#dry-run-with-live-sources).
 
 ## Deploy with GitHub Actions
 
@@ -262,11 +262,10 @@ server that is always on (`lexinform listen`):
 
 ## Configuration
 
-Every model call except the triage uses its model's batch API — manual and forced analyses,
-amendments, document digests and joint comparisons included; the model name selects the provider,
-context overflow queues a separate Opus batch, and neither urgency nor waiting falls back to a
-synchronous call (the legacy batch enable/provider/kind/deadline settings override nothing). A dry
-run prepares requests without submitting them.
+Triage and change review are synchronous. All other calls use the configured model's batch
+API, including manual and forced analyses, amendments, document digests and joint comparisons.
+Urgency and waiting never trigger synchronous fallback. A dry run prepares batch requests
+without submitting them.
 
 Batch submission on ephemeral runners requires `LEXINFORM_LLM_BATCH_STATE_FILE` pointing to
 the SQL dump in a checked-out Git state worktree and `LEXINFORM_LLM_BATCH_STATE_BRANCH` (default

@@ -9,7 +9,8 @@ Choose the smallest existing replay that exercises the changed decision. Start w
 `tools/README.md` and the relevant rules linked from `AGENTS.md`. Use the pinned release
 matrix when the change crosses extraction, selection, comparison, or delivery boundaries.
 
-- Find the external corpus checkout and start at its `INDEX.json`. Pin the actual input
+- Start at `../lexinform-corpus/INDEX.json`. The corpus README dates each source.
+  Measurement paths in the area rules are relative to that checkout. Pin the actual input
   hashes, options, and baseline before running a comparison. Keep source and output roots
   separate. Use a new output path, even when repeating an identical run.
 - Use `python -m tools.corpus_runs list` to find the registered suite, its child module and

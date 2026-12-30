@@ -13,29 +13,16 @@ Telegram), тому, что происходит с законопроектом
 
 ## Как готовиться
 
-1. Прочитай docs/legislative-process.md целиком — это описание реального процесса
-   (RCL → Sejm → Senate → President → Dz.U.), окон для действий читателя и стадийного
-   словаря API. Держи его перед глазами как эталон "как должно быть".
-2. Прочитай docs/roadmap.md (раздел "Still open" особенно) и раздел "Product decisions"
-   в AGENTS.md — там уже зафиксированы прошлые продуктовые решения и находки;
-   не предлагай то, что там уже обсуждено и отклонено, но проверь, что реализация
-   действительно соответствует решению.
-3. Прочитай `.claude/rules/road.md` и `.claude/rules/messages.md` — там перечислены
-   конкретные прошлые продуктовые баги (например про End-стадию, next_phase, closureDate,
-   joint bills, urgent bills, вакацио легис) с объяснением, почему они были багами. Это
-   ориентир на то, какого рода несоответствия здесь уже случались и, значит, могут случаться
-   в соседних местах, которые ещё не проверяли.
+Используй [общую инструкцию аудита](../../.agents/skills/source-command-product-review/SKILL.md)
+и проверь связанные решения в [плане проекта](../../docs/roadmap.md).
 
 ## Что конкретно исследовать
 
-Пройди весь путь законопроекта по каждому из трёх источников (Sejm bill/print, RCL project,
-wykaz entry) и для каждой стадии/события проверь на реальных примерах (через
-`lexinform run --dry-run --since` на восстановленном дампе state, см. инструкцию в
-AGENTS.md) — как выглядит итоговое сообщение читателю:
+Для каждого источника сопоставь стадию и действие с тем, что увидел читатель.
 
-- `services/publishing.py`, `services/tracking/cards.py`, `services/tracking/posting.py`,
-  `adapters/publisher_base.py` (MessageFormatter) — вся генерация текста карточки и апдейтов.
-- `models/bill.py` (`next_phase`, `is_over`, `last_stage`), `services/tracking/stages.py`,
+- `services/publishing.py`, `services/tracking/cards.py`, `services/posting.py`,
+  `adapters/telegram_format.py` (MessageFormatter) показывают, как формируются карточки и обновления.
+- `models/phases.py` (`next_phase`, `is_over`), `models/bill.py` (`last_stage`), `services/tracking/stages.py`,
   `models/events.py` (`is_substantive`, `has_news`) — что вообще считается новостью и как
   формулируется "что дальше".
 - `i18n.py` — все русские формулировки: нет ли двусмысленных, канцелярских, вводящих в

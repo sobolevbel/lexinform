@@ -31,6 +31,9 @@ paths:
 What of a document reaches the model, with the prints each rule was derived from:
 `docs/text-selection.md`. Prices, guard rails and term cost: `docs/llm-cost.md`.
 
+- Prefer an extra model call to losing a bill. Weak keywords alone never qualify a text.
+  See `keywords.py` for deliberate exclusions and `settings.py` for active defaults.
+  A new `PROMPT_VERSION` alone never re-analyses or re-posts a card.
 - **A missing file is not a verdict.** A print with no document yet leaves the row
   `text_prefilter_pending`, counted `unanswered` (like an orka WAF refusal or an initial orka 404); a
   text skip is only revisited on a title change (`discovery._ingest`) or by hand (`reprefilter

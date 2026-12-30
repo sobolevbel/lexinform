@@ -109,8 +109,9 @@ Command reference and the relay: `docs/operator-commands.md`.
   never hides the next; a collected re-analysis waits as `reanalysis_ready`. `awaiting_batch_since`
   (v32) keeps deferred observations eligible across discovery watermarks (queued time counts toward
   the deadline) and is cleared with the observation checkpoint. The VPS poller only hurries
-  collection (`repository_dispatch: batch-ready`). A dry run submits nothing (only the triage is
-  asked). `/status` names open batches and any `batch_pending` bill no batch holds.
+  collection (`repository_dispatch: batch-ready`). A dry run skips batch submission but can still
+  call triage and change review (see `CONTRIBUTING.md`, "Dry run with live sources").
+  `/status` names open batches and any `batch_pending` bill no batch holds.
 - **Primary computation history** retains immutable validated `analysis`/`reanalysis` results,
   original usage and collection decisions with the consumed checkpoint (v49); past results are not backfilled.
   Only a projection receipt confirms primary-service application; neither phase confirms publication.

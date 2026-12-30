@@ -9,15 +9,14 @@ Product and domain background lives in `README.md`, `docs/roadmap.md` and
 
 ```bash
 git clone https://github.com/sobolevbel/lexinform && cd lexinform
-uv sync                       # Python 3.14, all dependencies incl. the dev group
-uv run pre-commit install     # ruff, mypy and `uv lock --check` on every commit
+make sync                     # Python 3.14 and locked bot and development dependencies
 cp .env.example .env          # keys are only needed for `analyze`, `preview --to` and `run`
 ```
 
 `.env` is untracked and holds real secrets: never paste its values anywhere. `ANTHROPIC_API_KEY`
 and `OPENAI_API_KEY` are read without a prefix; everything else is `LEXINFORM_*`. Both keys are
-needed with the defaults: triage stays on Claude (`LEXINFORM_LLM_TRIAGE_MODEL`, the only
-synchronous call), while analysis, amendments, filed-document digests and joint comparisons
+needed with the defaults. Triage and change review use Claude (`LEXINFORM_LLM_TRIAGE_MODEL`).
+Analysis, amendments, filed-document digests and joint comparisons
 (`LEXINFORM_LLM_ANALYSIS_MODEL` / `_AMENDMENTS_MODEL` / `_SUPPLEMENT_MODEL` / `_JOINT_MODEL`)
 default to GPT-6.1 Sol through its batch API; an input above its 922k-token ceiling is cut to fit,
 and `LEXINFORM_LLM_ANALYSIS_OVERFLOW_MODEL` names the same model (scans are estimated at the
@@ -61,17 +60,8 @@ After a push to `main`, use `make release-check RELEASE_SHA=<full-sha>` to check
 the relay deployment for that commit. See the [release runbook](docs/operations/index.md#проверить-выпуск-и-автоматическое-обновление-relay)
 for waiting and saving a receipt.
 
-The underlying commands remain available:
-
-```bash
-uv run ruff format src tests tools && uv run ruff check src tests tools
-uv run mypy                   # strict, over src and tests
-uv run pytest                 # offline unit + scenario tests, up to four worker processes
-```
-
-All three must be clean. CI (`.github/workflows/ci.yml`) runs the same on Python 3.14, the only
-version this project is built and tested on: `uv` fetches it wherever it is missing, so nothing
-depends on what a distribution ships.
+Use [the Makefile](Makefile) for the frozen commands behind each check.
+CI ([workflow](.github/workflows/ci.yml)) runs the same checks on Python 3.14.
 The separate `lint` job installs only the frozen `lint` group; `test` waits for it before
 type checking, pytest and the offline corpus slice. Documentation and web jobs run independently.
 Commit after each finished part; do not push unless asked. Commit messages are English, subject
@@ -104,49 +94,61 @@ are in [authoring.md](docs/authoring.md). Generated `site/` and `.cache/` are ig
 ```bash
 uv run lexinform show 3039                 # what the API and the local DB know (no keys needed)
 uv run lexinform scan --since 2026-08-01   # discovery + both prefilters, prints candidates
-uv run lexinform analyze 3039 --force      # one LLM call, result stored locally
+uv run lexinform analyze 3039 --force      # can queue paid batch work
 uv run lexinform preview 3039              # render the card; --to <chat id> sends it
-uv run lexinform run --dry-run             # the full run: messages to stdout, DB rolled back
+uv run lexinform run --dry-run             # rolls back SQLite, can incur model costs
 uv run lexinform run                       # for real, into the DB at LEXINFORM_DB_PATH
 ```
 
-`run --dry-run` still asks the triage model; every other model call is prepared as a batch
-request and never submitted, so a new bill shows as queued. To try the pipeline without paying, add
-`--max-analyze 0`; to check every followed bill instead of only the changed ones, `--full-track`.
-
 ### Against production data
 
-Production state is a SQL dump in the `state` branch, written by `.github/workflows/daily.yml`
-after every run (cron weekdays 01:23 and 13:23 UTC, weekend 06:23 UTC, started 4–6 h late). To
-reproduce a run on it:
+The [daily workflow](.github/workflows/daily.yml) checkpoints SQLite to the `state` branch.
+For current evidence, fetch that branch first. For an offline investigation, omit the fetch
+and report the age of the local snapshot. Run from the repository root in a task-specific shell.
 
 ```bash
-git fetch origin state
-git show origin/state:lexinform.sql > /tmp/state.sql
-export LEXINFORM_DB_PATH=/tmp/state.db
-uv run lexinform db init && uv run lexinform db restore /tmp/state.sql
-uv run lexinform show 2699                       # sanity check: migrated, data readable
-uv run lexinform show RCL/12414100               # an RCL project: stages, letter deadline, texts
-uv run lexinform run --dry-run --since 2026-09-08 --max-analyze 0 --full-track
+git fetch origin state || exit 1
+LEXINFORM_DB_PATH=$(uv run --frozen python -m tools.state_copy) || exit 1
+export LEXINFORM_DB_PATH
+sqlite3 -readonly "$LEXINFORM_DB_PATH" 'PRAGMA user_version'
 ```
+
+The [copy tool](tools/state_copy.py) pins the local `origin/state` commit and restores its trusted
+SQL dump through the bot's migration and validation code. It prints the SHA and schema to stderr
+and only the private database path to stdout. It does not read settings or start the pipeline.
+Stop on failure. In a new shell, set `LEXINFORM_DB_PATH` to that exact path again.
+Use `sqlite3 -readonly` for evidence. CLI lookups can contact live sources and populate the copy,
+so keep a separate copy for those. Remove only your temporary directory when finished.
+
+### Dry run with live sources
+
+Only run the pipeline when the task calls for it. Use a fresh copy from the preceding section.
+This preview disables first analyses and synchronous change reviews while keeping live tracking.
+
+```bash
+test -f "${LEXINFORM_DB_PATH:?restore a private copy first}" || exit 1
+LEXINFORM_RUN_MESSAGE_ID='' LEXINFORM_TELEGRAM_BOT_TOKEN='' LEXINFORM_TELEGRAM_LOG_CHANNEL_ID='' \
+  LEXINFORM_CHANGE_REVIEW_MAX_RATIO=0 uv run --frozen lexinform run --dry-run --max-analyze 0
+```
+
+Batch requests are prepared without submission. A new candidate will lack its analysis and card.
+Disabling change review can queue a re-analysis that a paid review would have avoided.
+Only enable paid calls when requested. A positive `--max-analyze` allows triage and limits first
+analyses only. Restore the normal review ratio separately for paid change reviews.
+Use `--since YYYY-MM-DD` for a specific window and `--full-track` to check every followed bill.
 
 An RCL page takes ~10 s to render. A run reads one page per new project (plus its catalogs for a
 candidate, one catalog for a title miss) and only the changed catalogs of followed projects, six
 at a time: a normal run spends seconds on RCL, a backlog of a few days about two minutes. Pass
 `--no-rcl` to leave RCL out of a run.
 
-The dump is upgraded to the current schema on restore, so this is also how a migration is tested
-against real rows before it ships.
-
 ### The same recipes as slash commands
 
-`.claude/commands/` holds the repeated procedures of this repo for Claude Code, so they are run
-the same way every time: `/dry-run` (a full run on a copy of production state, with the messages
-read as a subscriber would), `/bill <number>` (one bill: API, database, the card that was posted,
-what the next run will do with it), `/state` (what is stuck, unpublished or expensive),
-`/check` (the gate: ruff, mypy, pytest), `/migration` (the schema checklist below, end to end),
-`/relay` (the VPS relay, the command inbox and the last Actions runs) and `/product-review`
-(a product audit of the wording the channel shows).
+Codex workflows live in [.agents/skills/](.agents/skills/). Use `$source-command-last-run`
+for a read-only audit of a run, `$source-command-state` for queue and storage health, or
+`$source-command-bill` for a single thread. Their Claude Code equivalents are
+`/last-run`, `/state` and `/bill` in [.claude/commands/](.claude/commands/).
+Keep shared commands in the Makefile or tools and link to their usage here.
 
 ## How the code is organised
 
@@ -176,7 +178,7 @@ models/  → ports.py → adapters/ → services/ → container.py → cli.py
   queue shared by tracking and `drain-deliveries`; `delivery_schedule` is a pure time policy.
   Services import ports, models and the
   pure modules (`keywords`, `sections`, `agenda`, `authors`, `rcl_letters`, `concurrency`),
-  never adapters.
+  never adapters. Ruff checks direct adapter imports and wall-clock access in services.
 - `container.py` wires adapters into services from `Settings`; `cli.py` is typer.
 
 Rules that keep this honest:
@@ -331,7 +333,7 @@ tuple in `adapters/sqlite_repo.py` (script `i` brings the database to version `i
 `SCHEMA_VERSION = len(MIGRATIONS)`). `migrate()` runs every later script in its own transaction.
 `dump()` appends `PRAGMA user_version = N;`; `restore()` replays a dump, sets the version it
 carries (1 for a legacy dump without the line) and migrates. So the daily workflow
-(`db init` → `db restore` → `run` → `db dump`) upgrades old state automatically.
+(`db init` → `db restore` → `run` → `db checkpoint`) upgrades old state automatically.
 
 To add a migration:
 
@@ -344,10 +346,10 @@ To add a migration:
    dumps: new fields need defaults, removed fields are simply ignored on load, a renamed field
    needs a data migration (`json_set` or a one-off Python step).
 3. Extend `test_restore_of_a_v1_dump_applies_every_later_migration` in `test_sqlite_repo.py`
-   and run the real dump through the new code (see "Against production data").
+   and restore a [fresh copy](#against-production-data). Verify its version and read a known bill.
 
-There is no downgrade: to roll back, revert the code and restore the previous dump from the
-history of the `state` branch.
+There is no schema downgrade. Preserve pending and uncertain work and reconcile external
+effects before considering an older dump. Follow the [database rules](.claude/rules/database.md).
 
 ## Where a change goes
 
@@ -392,6 +394,5 @@ history of the `state` branch.
 
 ## Pull requests
 
-One topic per PR, with tests; run `uv run ruff format src tests tools && uv run ruff check src tests tools &&
-uv run mypy && uv run pytest -q` before pushing; describe the user-visible effect (a changed
-message, a new keyword, a new setting).
+Keep one topic per PR, add tests, run [the checks](#the-check-before-every-commit)
+and describe the user-visible effect.
