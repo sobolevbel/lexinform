@@ -1,5 +1,5 @@
 ---
-name: source-command-bug-hunt
+name: replay-tracking-defects
 description: Investigate recurring Lexinform tracking and delivery defects using offline legislative snapshots and targeted regressions. Use for a bug hunt across lifecycle transitions, missing or duplicate updates, and replay convergence.
 ---
 

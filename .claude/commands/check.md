@@ -3,7 +3,7 @@ description: Полный гейт проекта (ruff format, ruff check, mypy
 argument-hint: [--commit "сообщение коммита"]
 ---
 
-Прогони проверки и исправь причины сбоев по [общей инструкции](../../.agents/skills/source-command-check/SKILL.md).
+Прогони проверки и исправь причины сбоев по [общей инструкции](../../.agents/skills/run-lexinform-checks/SKILL.md).
 Аргументы `$ARGUMENTS` могут содержать `--commit "сообщение коммита"`.
 
 Кратко сообщи, что упало, что изменилось и что осталось непроверенным.

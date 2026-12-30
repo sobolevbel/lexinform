@@ -1,5 +1,5 @@
 ---
-name: source-command-corpus-replay
+name: replay-legislative-corpus
 description: Run or qualify offline Lexinform corpus replays for extraction, source selection, prepared input, or evidence. Use when a change needs pinned before-and-after corpus evidence or when verifying a saved replay.
 ---
 

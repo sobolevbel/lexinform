@@ -13,7 +13,7 @@ Telegram), тому, что происходит с законопроектом
 
 ## Как готовиться
 
-Используй [общую инструкцию аудита](../../.agents/skills/source-command-product-review/SKILL.md)
+Используй [общую инструкцию аудита](../../.agents/skills/review-reader-messages/SKILL.md)
 и проверь связанные решения в [плане проекта](../../docs/roadmap.md).
 
 ## Что конкретно исследовать

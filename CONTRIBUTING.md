@@ -144,11 +144,27 @@ at a time: a normal run spends seconds on RCL, a backlog of a few days about two
 
 ### The same recipes as slash commands
 
-Codex workflows live in [.agents/skills/](.agents/skills/). Use `$source-command-last-run`
-for a read-only audit of a run, `$source-command-state` for queue and storage health, or
-`$source-command-bill` for a single thread. Their Claude Code equivalents are
-`/last-run`, `/state` and `/bill` in [.claude/commands/](.claude/commands/).
-Keep shared commands in the Makefile or tools and link to their usage here.
+Use these Codex skills by name. Claude Code commands retain their existing names.
+
+| Task | Codex | Claude Code |
+| --- | --- | --- |
+| Inspect one legislative thread | `$inspect-legislative-bill` | `/bill` |
+| Reproduce tracking or delivery defects | `$replay-tracking-defects` | `/bug-hunt` |
+| Run local checks | `$run-lexinform-checks` | `/check` |
+| Compare document decisions on the corpus | `$replay-legislative-corpus` | |
+| Preview a pipeline run | `$preview-pipeline-run` | `/dry-run` |
+| Audit completed or interrupted production runs | `$audit-production-runs` | `/last-run` |
+| Add or verify a SQLite schema migration | `$migrate-bot-sqlite` | `/migration` |
+| Review what readers see | `$review-reader-messages` | `/product-review` |
+| Verify a release or investigate the relay | `$verify-relay-release` | `/relay` |
+| Change a persisted format across releases | `$roll-out-state-format` | |
+| Diagnose queues, storage and saved results | `$diagnose-production-state` | `/state` |
+
+Keep shared commands in the Makefile or tools. When editing a skill, try a representative
+request, a nearby request that should skip it and an explicit invocation. Compare versions
+in fresh sessions on the same baseline with the same model and tools. Use offline evidence
+and external-effect fakes. Record test outcomes, unintended actions, time and token usage
+before deciding whether the extra guidance helps.
 
 ## How the code is organised
 

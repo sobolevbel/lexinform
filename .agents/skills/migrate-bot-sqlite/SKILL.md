@@ -1,5 +1,5 @@
 ---
-name: source-command-migration
+name: migrate-bot-sqlite
 description: Add or verify an append-only SQLite schema migration for the Lexinform bot.
 ---
 
@@ -8,7 +8,7 @@ description: Add or verify an append-only SQLite schema migration for the Lexinf
 Check whether the value can be derived. Never store the computed next step.
 Follow the [database rules](../../../.claude/rules/database.md) and
 [migration checklist](../../../CONTRIBUTING.md#database-schema-and-migrations).
-For a changed on-disk representation, also check [reader compatibility](../source-command-state-format/SKILL.md).
+For a changed on-disk representation, also check [reader compatibility](../roll-out-state-format/SKILL.md).
 
 Add behavior coverage alongside the legacy restore test. Verify the migrated version and a
 known bill on a [fresh copy](../../../CONTRIBUTING.md#against-production-data). Report the

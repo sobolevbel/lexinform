@@ -1,16 +1,16 @@
 ---
-name: "source-command-product-review"
+name: "review-reader-messages"
 description: "Product-аудит lexinform — ищет продуктовые баги в отображении стадий, сообщениях и отслеживании законопроектов"
 ---
 
-# source-command-product-review
+# review-reader-messages
 
 Audit reader-facing behavior without code changes. Compare [editorial rules](../../../.claude/rules/messages.md)
 and [stages](../../../.claude/rules/road.md) with the relevant sections of the
 [legislative process](../../../docs/legislative-process.md) and actual renderings.
 Use examples from Sejm, RCL and wykaz for a full review. Prefer saved evidence on a
 [private copy](../../../CONTRIBUTING.md#against-production-data). Only use a
-[dry run](../source-command-dry-run/SKILL.md) when requested.
+[dry run](../preview-pipeline-run/SKILL.md) when requested.
 
 Check that every card and update makes the current stage, completed event, next step, and current
 reader action clear. Compare API semantics with rendered wording, especially third-reading `End`,

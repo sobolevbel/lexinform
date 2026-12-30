@@ -111,13 +111,51 @@ def main() -> int:
     parser.add_argument("--site", type=Path, default=Path("site"))
     parser.add_argument("--docs", type=Path, default=Path("docs"))
     args = parser.parse_args()
-    errors = check_site(args.site, args.docs)
+    errors = check_site(args.site, args.docs) + check_agent_guidance(Path.cwd())
     if errors:
         print("\n".join(errors))
         print(f"Documentation check failed: {len(errors)} error(s)")
         return 1
-    print("Documentation links, anchors, resources and build contents: OK")
+    print("Documentation and agent guidance: OK")
     return 0
+
+
+def check_agent_guidance(root: Path) -> list[str]:
+    skills = root / ".agents/skills"
+    documents = [root / name for name in ("AGENTS.md", "CONTRIBUTING.md", "CLAUDE.md")]
+    documents.extend(sorted((root / ".claude/commands").glob("*.md")))
+    errors: list[str] = []
+    for folder in sorted(skills.iterdir()):
+        if not folder.is_dir():
+            continue
+        skill = folder / "SKILL.md"
+        if not skill.is_file():
+            errors.append(f"{folder.relative_to(root)}: missing SKILL.md")
+            continue
+        documents.append(skill)
+        frontmatter = re.match(r"^---\n(.*?)\n---\n", skill.read_text(), re.DOTALL)
+        metadata = frontmatter[1] if frontmatter else ""
+        name = re.escape(folder.name)
+        if not re.search(rf"""^name: (['"]?){name}\1$""", metadata, re.MULTILINE):
+            errors.append(f"{skill.relative_to(root)}: skill name must match its folder")
+        if not re.search(r"^description: \S", metadata, re.MULTILINE):
+            errors.append(f"{skill.relative_to(root)}: missing description")
+
+    for document in documents:
+        for line, text in enumerate(document.read_text().splitlines(), 1):
+            for match in re.finditer(r"\[[^\]\n]+\]\(([^\s)]+)\)", text):
+                url = urlsplit(match[1])
+                if url.scheme or url.netloc or not url.path or url.path.startswith("/"):
+                    continue
+                target = document.parent / unquote(url.path)
+                if not target.exists():
+                    location = document.relative_to(root)
+                    errors.append(f"{location}:{line}: missing target: {match[1]}")
+            for name in re.findall(r"`\$([a-z][a-z0-9]*(?:-[a-z0-9]+)+)`", text):
+                if not (skills / name / "SKILL.md").is_file():
+                    location = document.relative_to(root)
+                    errors.append(f"{location}:{line}: unknown skill: ${name}")
+    return errors
 
 
 if __name__ == "__main__":

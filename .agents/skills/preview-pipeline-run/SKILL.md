@@ -1,5 +1,5 @@
 ---
-name: source-command-dry-run
+name: preview-pipeline-run
 description: Preview a Lexinform pipeline run with live sources on a private copy. Exclude read-only audits.
 ---
 

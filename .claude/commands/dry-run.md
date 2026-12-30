@@ -3,7 +3,7 @@ description: Прогон полного run --dry-run на копии прод�
 argument-hint: [--since YYYY-MM-DD] [--analyze] [--full-track] [--no-rcl]
 ---
 
-Выполни [проверочный прогон](../../.agents/skills/source-command-dry-run/SKILL.md)
+Выполни [проверочный прогон](../../.agents/skills/preview-pipeline-run/SKILL.md)
 с параметрами `$ARGUMENTS`. Флаг команды `--analyze` разрешает триаж максимум двух новых
 кандидатов. Замени его на `--max-analyze 2` в команде предпросмотра, сохрани отключённую
 проверку изменений текста. Обычные параметры `--since YYYY-MM-DD`, `--full-track`

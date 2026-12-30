@@ -1,9 +1,9 @@
 ---
-name: "source-command-bill"
+name: "inspect-legislative-bill"
 description: "Разобрать один законопроект на копии production state без изменений в проде"
 ---
 
-# source-command-bill
+# inspect-legislative-bill
 
 Inspect one bill on a [private state copy](../../../CONTRIBUTING.md#against-production-data).
 Use read-only SQL for saved evidence. Never publish or run the pipeline.

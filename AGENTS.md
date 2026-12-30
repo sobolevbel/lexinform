@@ -17,7 +17,7 @@ force. Help readers act in time. Keep a single Telegram thread as an initiative 
   blank Telegram credentials in their own environment (see [test fixtures](tests/conftest.py)).
 - Use a [private state copy](CONTRIBUTING.md#against-production-data) for production evidence.
   Read-only audits exclude pipeline runs, even dry runs. A dry run can spend money on triage
-  and change review. Follow the [dry-run procedure](.agents/skills/source-command-dry-run/SKILL.md).
+  and change review. Follow the [dry-run procedure](.agents/skills/preview-pipeline-run/SKILL.md).
 - Write code, comments and commits in English. Reader messages are Russian, with RU and EN
   labels in `i18n.py`. Preserve Polish titles and abbreviations.
 - **Comments and docstrings are one line each.** Keep only external facts, non-obvious
@@ -40,7 +40,7 @@ Read the matching area rules before editing that area. Keep shared instructions 
 | RPW, RCL, wykaz, linking, consultation letters | [Sources](.claude/rules/sources.md) | [Scraping](docs/rcl-scraping.md) |
 | Runs, batches, operator commands, digest, document reviews | [Operations](.claude/rules/operations.md) | [Runbooks](docs/operations/index.md), [commands](docs/operator-commands.md) |
 | Sejm API, orka, ELI, Senate, signatories | [API facts](.claude/rules/sejm-api.md) | [Legislative process](docs/legislative-process.md) |
-| SQLite migrations, stored formats, restore | [Database](.claude/rules/database.md) | [Schema](docs/reference/database.md), [format rollout](.agents/skills/source-command-state-format/SKILL.md) |
+| SQLite migrations, stored formats, restore | [Database](.claude/rules/database.md) | [Schema](docs/reference/database.md), [format rollout](.agents/skills/roll-out-state-format/SKILL.md) |
 
 - [Architecture and placement](CONTRIBUTING.md#how-the-code-is-organised). Services depend on
   ports, models and pure helpers. Wire adapters in `container.py`. Use `Clock` for wall time.
@@ -48,7 +48,7 @@ Read the matching area rules before editing that area. Keep shared instructions 
   work only through `concurrency.fan_out`. Consume results and write on the calling thread in
   input order. One and four workers must agree.
 - Before committing extraction, trimming, normalization, fingerprint or comparison changes,
-  [replay the real corpus](.agents/skills/source-command-corpus-replay/SKILL.md). Compare prior
+  [replay the real corpus](.agents/skills/replay-legislative-corpus/SKILL.md). Compare prior
   matches, inspect changed decisions, inject dates, amounts, negations, scope and references.
   Record coverage and exclusions. Fixtures and similarity alone cannot prove equivalence.
 - For product work see [reader behavior](README.md#what-readers-get) and [roadmap](docs/roadmap.md).

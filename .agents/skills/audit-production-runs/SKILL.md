@@ -1,9 +1,9 @@
 ---
-name: "source-command-last-run"
+name: "audit-production-runs"
 description: "Аудировать последние прогоны на копии production state и найти потерянные события"
 ---
 
-# source-command-last-run
+# audit-production-runs
 
 Inspect a [private state copy](../../../CONTRIBUTING.md#against-production-data) read-only.
 Report its SHA and correlate each run by ID and time. A checkpoint may be mid-run.

@@ -1,9 +1,9 @@
 ---
-name: "source-command-relay"
+name: "verify-relay-release"
 description: "Проверить реле операторских команд, очередь inbox или CI и автоматический deploy реле для конкретного SHA"
 ---
 
-# source-command-relay
+# verify-relay-release
 
 For a specific release, use `make release-check RELEASE_SHA=<full-sha>`. Follow the
 [release runbook](../../../docs/operations/index.md#проверить-выпуск-и-автоматическое-обновление-relay)

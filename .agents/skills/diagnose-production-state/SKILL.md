@@ -1,9 +1,9 @@
 ---
-name: "source-command-state"
+name: "diagnose-production-state"
 description: "Проверить здоровье production state или диагностировать сохранённые результаты, очереди и публикации на копии SQLite"
 ---
 
-# source-command-state
+# diagnose-production-state
 
 For a health review inspect a [private state copy](../../../CONTRIBUTING.md#against-production-data)
 read-only. Record the SHA. Never run the pipeline. Default to the previous 14 days.

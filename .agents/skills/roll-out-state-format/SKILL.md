@@ -1,5 +1,5 @@
 ---
-name: source-command-state-format
+name: roll-out-state-format
 description: Stage a change to persisted Lexinform formats for queued requests, saved results, or publication history. Use when a writer would emit data an earlier deployment cannot read.
 ---
 

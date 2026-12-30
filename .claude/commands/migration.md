@@ -3,5 +3,5 @@ description: Добавить миграцию схемы SQLite по чек-л�
 argument-hint: <что нужно начать хранить>
 ---
 
-Добавь миграцию SQLite для задачи `$ARGUMENTS` по [общей инструкции](../../.agents/skills/source-command-migration/SKILL.md).
+Добавь миграцию SQLite для задачи `$ARGUMENTS` по [общей инструкции](../../.agents/skills/migrate-bot-sqlite/SKILL.md).
 Проверь старый дамп и поведение приложения. Зафиксируй результат локально одним коммитом.

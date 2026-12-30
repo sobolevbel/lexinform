@@ -1,5 +1,5 @@
 ---
-name: source-command-check
+name: run-lexinform-checks
 description: Run the Lexinform pre-commit checks and diagnose or fix failures within the requested scope.
 ---
 
