@@ -1,12 +1,4 @@
-"""LlmAnalyzer's per-bill work on the OpenAI SDK (Responses API, structured outputs).
-
-Everything but `triage`: the full analysis, amendments, filed-document digests and joint
-comparisons — `count_input_tokens` too, since it exists only to guard `analyze`'s cost. Which of
-these actually run here, as against Claude, is `llm_hybrid.py`'s decision, made per call kind
-(`llm_*_model` in settings): this class only has to answer honestly for whichever it is asked.
-The full analysis was measured against Claude Opus 5 on 26 real prints and one scan before the
-switch (docs/llm-cost.md): 96% agreement on relevance, zero missed bills, ~10x cheaper.
-"""
+"""Per-bill model calls through the OpenAI Responses and Batch APIs."""
 
 import json
 import logging
@@ -32,16 +24,20 @@ from lexinform.adapters.input_receipts import validate_provider_scan_attachment
 from lexinform.adapters.llm_prompts import (
     PROMPT_VERSION,
     build_amendments_prompt,
+    build_change_review_prompt,
     build_joint_prompt,
     build_name_prompt,
     build_supplement_prompt,
+    build_triage_prompt,
     build_user_prompt,
+    change_review_system_prompt,
     explanation_system_prompt,
     gpt51_amendments_system_prompt,
     gpt51_supplement_system_prompt,
     name_system_prompt,
     openai_joint_system_prompt,
     openai_system_prompt,
+    triage_system_prompt,
 )
 from lexinform.adapters.review_prompts import (
     CONSULTATION_SYNTHESIS_SCHEMA,
@@ -66,6 +62,9 @@ from lexinform.models import (
     BatchStatus,
     BillContext,
     BillName,
+    ChangeContext,
+    ChangeReview,
+    ChangeReviewRecord,
     DocumentDigest,
     JointComparison,
     JointContext,
@@ -76,6 +75,9 @@ from lexinform.models import (
     ScannedDocument,
     SupplementContext,
     SupplementRecord,
+    Triage,
+    TriageContext,
+    TriageRecord,
 )
 from lexinform.models.batch import BatchAnswer, batch_output_model
 from lexinform.models.report import CallKind
@@ -96,11 +98,7 @@ class LlmFatalError(LlmUnavailableError):
     rate limits, connection problems, server errors, missing credentials."""
 
 
-# Every schema below mirrors its `models.py` counterpart field for field; strict Structured
-# Outputs takes no `$ref` to a pydantic-generated schema without the same by-hand adjustments
-# (every property required, `additionalProperties: false` at every level), so these are kept by
-# hand like the prompts' own "## Output fields" sections already are, rather than through a
-# converter that would still need the same care to get right and would hide it in a second place.
+# Batch schemas are explicit so strict outputs get required fields and closed objects.
 _ANALYSIS_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
@@ -197,6 +195,9 @@ _BILL_NAME_SCHEMA: dict[str, Any] = {
     "additionalProperties": False,
 }
 
+_TRIAGE_SCHEMA = {**Triage.model_json_schema(), "additionalProperties": False}
+_CHANGE_REVIEW_SCHEMA = {**ChangeReview.model_json_schema(), "additionalProperties": False}
+
 
 class OpenAiAnalyzer:
     def __init__(
@@ -226,8 +227,37 @@ class OpenAiAnalyzer:
     @property
     def _resolved_client(self) -> openai.OpenAI:
         if self._client is None:
-            self._client = self._client_factory()
+            try:
+                self._client = self._client_factory()
+            except openai.OpenAIError as exc:
+                raise LlmFatalError(f"OpenAI client configuration: {_short(exc)}") from exc
         return self._client
+
+    def triage(self, ctx: TriageContext) -> TriageRecord:
+        verdict, usage = self._structured_call(
+            system=triage_system_prompt(self._language),
+            user_prompt=build_triage_prompt(ctx),
+            scan=ctx.scan,
+            schema_name="triage",
+            schema=_TRIAGE_SCHEMA,
+            output_model=Triage,
+        )
+        return TriageRecord(
+            triage=verdict, model=self._model, prompt_version=PROMPT_VERSION, **usage.fields()
+        )
+
+    def review_change(self, ctx: ChangeContext) -> ChangeReviewRecord:
+        review, usage = self._structured_call(
+            system=change_review_system_prompt(self._language),
+            user_prompt=build_change_review_prompt(ctx),
+            scan=None,
+            schema_name="change_review",
+            schema=_CHANGE_REVIEW_SCHEMA,
+            output_model=ChangeReview,
+        )
+        return ChangeReviewRecord(
+            review=review, model=self._model, prompt_version=PROMPT_VERSION, **usage.fields()
+        )
 
     def analyze(self, ctx: BillContext) -> AnalysisRecord:
         analysis, usage = self._structured_call(
@@ -736,7 +766,10 @@ def _parsed_output[T: BaseModel](response: Any, output_model: type[T]) -> T:
     for item in getattr(response, "output", []) or []:
         if getattr(item, "type", None) == "refusal":
             raise LlmError("model refused the request")
-        if getattr(item, "type", None) == "message":
+        if (
+            getattr(item, "type", None) == "message"
+            and getattr(item, "phase", None) != "commentary"
+        ):
             for block in item.content:
                 if getattr(block, "type", None) == "output_text":
                     return output_model.model_validate_json(block.text)

@@ -17,8 +17,10 @@ from lexinform.adapters.llm_openai import LlmError, LlmFatalError, OpenAiAnalyze
 from lexinform.adapters.llm_prompts import (
     PROMPT_VERSION,
     build_user_prompt,
+    change_review_system_prompt,
     gpt51_system_prompt,
     openai_system_prompt,
+    triage_system_prompt,
 )
 from lexinform.errors import LlmContextExceededError
 from lexinform.models import (
@@ -28,12 +30,17 @@ from lexinform.models import (
     ApplicantType,
     BatchRequest,
     BillContext,
+    ChangeContext,
+    ChangedPassage,
+    ChangeReview,
     DocumentDigest,
     JointBillDescription,
     JointComparison,
     JointContext,
     ScannedDocument,
     SupplementContext,
+    Triage,
+    TriageContext,
 )
 from lexinform.models.batch import AnalysisQuestion
 from tests.fakes import make_amendments, make_analysis, make_comparison, make_digest
@@ -139,6 +146,103 @@ def test_analysis_request_uses_the_gpt51_prompt_and_records_usage() -> None:
         300,
         0,
     )
+
+
+@pytest.mark.parametrize("scanned", [False, True])
+def test_triage_uses_structured_output_for_excerpts_and_scan_windows(scanned: bool) -> None:
+    scan = ScannedDocument(data="JVBERi0=", pages=8, of_pages=14, sha256="abc") if scanned else None
+    ctx = TriageContext(
+        number="3039",
+        title="Projekt",
+        description=None,
+        applicant_type=ApplicantType.DEPUTIES,
+        excerpts="Art. 1. Zezwolenie na pobyt." if scan is None else "",
+        text_chars=26_000 if scan is None else 0,
+        scan=scan,
+    )
+    answer = Triage(affects_foreigners=False, confidence=0.7, rationale="Мало данных.")
+    client = _client(
+        _response(
+            answer.model_dump_json(),
+            input_tokens=9_000,
+            output_tokens=400,
+            cached_tokens=1_000,
+            cache_write_tokens=2_000,
+        )
+    )
+
+    record = _analyzer(client, model="gpt-6.1-sol").triage(ctx)
+
+    call = client.responses.calls[0]
+    assert call["model"] == "gpt-6.1-sol"
+    assert call["reasoning"] == {"effort": "medium"}
+    assert call["input"][0]["content"][0]["text"] == triage_system_prompt("ru")
+    output_format = call["text"]["format"]
+    assert output_format["name"] == "triage" and output_format["strict"] is True
+    assert set(output_format["schema"]["required"]) == {
+        "affects_foreigners",
+        "confidence",
+        "rationale",
+    }
+    assert output_format["schema"]["additionalProperties"] is False
+    if scan is None:
+        assert _files_of(call) == []
+        assert ctx.excerpts in _prompt_of(call)
+    else:
+        assert _files_of(call)[0]["file_data"] == "data:application/pdf;base64,JVBERi0="
+        assert "8 z 14" in _prompt_of(call)
+    assert record.triage == answer and not record.rejects(min_confidence=0.8)
+    assert record.model == "gpt-6.1-sol" and record.prompt_version == PROMPT_VERSION
+    assert (record.input_tokens, record.output_tokens) == (6_000, 400)
+    assert (record.cache_read_input_tokens, record.cache_creation_input_tokens) == (1_000, 2_000)
+
+
+def test_change_review_sends_the_diff_and_returns_the_materiality_decision() -> None:
+    ctx = ChangeContext(
+        number="3039",
+        title="Projekt",
+        summary="Срок подачи заявления.",
+        key_changes=[],
+        passages=[ChangedPassage(old="30 dni", new="60 dni", before="termin ", after=".")],
+        changed_words=1,
+        total_words=50,
+    )
+    answer = ChangeReview(material=True, confidence=0.95, rationale="Срок увеличен до 60 дней.")
+    response = _response(answer.model_dump_json(), input_tokens=600, output_tokens=250)
+    response.output[0].phase = "final_answer"
+    update = _message("Сравниваю сроки.")
+    update.phase = "commentary"
+    response.output.insert(0, update)
+    client = _client(response)
+
+    record = _analyzer(client, model="gpt-6.1-sol", output_language="en").review_change(ctx)
+
+    call = client.responses.calls[0]
+    assert call["model"] == record.model == "gpt-6.1-sol"
+    assert call["input"][0]["content"][0]["text"] == change_review_system_prompt("en")
+    assert "BYŁO: 30 dni\nJEST: 60 dni" in _prompt_of(call)
+    assert _files_of(call) == []
+    assert call["text"]["format"]["name"] == "change_review"
+    assert record.review == answer and not record.settles(min_confidence=0.8)
+    assert (record.input_tokens, record.output_tokens) == (600, 250)
+
+
+def test_missing_openai_credentials_are_a_systemic_triage_error() -> None:
+    def missing_credentials() -> openai.OpenAI:
+        raise openai.OpenAIError("Missing credentials")
+
+    analyzer = OpenAiAnalyzer(missing_credentials, model="gpt-6.1-sol")
+    ctx = TriageContext(
+        number="3039",
+        title="Projekt",
+        description=None,
+        applicant_type=ApplicantType.DEPUTIES,
+        excerpts="Art. 1.",
+        text_chars=26_000,
+    )
+
+    with pytest.raises(LlmFatalError, match="Missing credentials"):
+        analyzer.triage(ctx)
 
 
 def test_cached_input_is_not_counted_again_as_uncached_input() -> None:

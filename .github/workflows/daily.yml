@@ -163,7 +163,7 @@ jobs:
         timeout-minutes: 35
         continue-on-error: true
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }} # Optional for existing Anthropic batches.
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           LEXINFORM_TELEGRAM_BOT_TOKEN: ${{ secrets.LEXINFORM_TELEGRAM_BOT_TOKEN }}
           LEXINFORM_TELEGRAM_CHANNEL_ID: ${{ secrets.LEXINFORM_TELEGRAM_CHANNEL_ID }}
@@ -172,7 +172,7 @@ jobs:
           LEXINFORM_RCL_PROXY_URL: ${{ secrets.LEXINFORM_RCL_PROXY_URL }}
           LEXINFORM_WYKAZ_PROXY_URL: ${{ secrets.LEXINFORM_WYKAZ_PROXY_URL || secrets.LEXINFORM_RCL_PROXY_URL }}
           LEXINFORM_LOG_LEVEL: INFO
-          # Review purposes are opt-in; every supported model call but triage uses batch.
+          # Triage and change review are synchronous; the other model calls use batch.
           LEXINFORM_LLM_BATCH_ENABLED: "true"
           LEXINFORM_LLM_BATCH_KINDS: ${{ vars.LEXINFORM_LLM_BATCH_KINDS || 'analysis,reanalysis,joint,supplement,amendments' }}
           LEXINFORM_COMMISSION_REVIEWS_ENABLED: ${{ vars.LEXINFORM_COMMISSION_REVIEWS_ENABLED || 'false' }}

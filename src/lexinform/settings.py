@@ -105,9 +105,9 @@ class Settings(BaseSettings):
     )
     llm_concurrency: int = Field(default=2, ge=1, description="Bills analysed at the same time.")
     llm_triage_model: str = Field(
-        default="claude-sonnet-5",
-        description="Cheap first pass on excerpts before the full analysis of a long print;"
-        " empty disables it. Always Claude — the gate stays cheap and fast on purpose.",
+        default="gpt-6.1-sol",
+        description="Model for first-pass screening and change review. Empty disables screening"
+        " and uses the analysis model for change review.",
     )
     openai_api_key: str | None = Field(
         default=None,
@@ -152,7 +152,7 @@ class Settings(BaseSettings):
     )
     llm_batch_enabled: bool = Field(
         default=True,
-        description="Legacy setting; supported model calls always use batch, except triage.",
+        description="Legacy setting; model calls use batch except triage and change review.",
     )
     llm_batch_kinds: Annotated[frozenset[BatchKind], NoDecode] = frozenset(
         {"analysis", "reanalysis", "joint", "supplement", "amendments"}

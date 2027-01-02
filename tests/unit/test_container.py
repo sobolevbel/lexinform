@@ -5,6 +5,7 @@ import json
 from collections.abc import Callable
 
 import httpx2 as httpx
+import openai
 import pytest
 
 from lexinform.adapters.sqlite_repo import SqliteBillRepository
@@ -12,7 +13,7 @@ from lexinform.adapters.telegram import TelegramBotClient
 from lexinform.adapters.telegram_format import MessageFormatter
 from lexinform.container import Container
 from lexinform.keywords import KeywordPrefilter
-from lexinform.models import RunMode, RunReport
+from lexinform.models import ApplicantType, RunMode, RunReport, Triage, TriageContext
 from lexinform.ports import Clock
 from lexinform.services.terms import TermResolver
 from lexinform.settings import Settings
@@ -60,6 +61,49 @@ def test_legacy_batch_switch_cannot_enable_synchronous_analysis(
     assert on.analysis_options().submit_batches is True
     assert off.analysis_options().submit_batches is False
     assert on.analysis_options().require_batch and off.analysis_options().require_batch
+
+
+def test_default_triage_routes_to_openai_without_an_anthropic_client(
+    make_container: Callable[[bool], Container], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def unexpected_anthropic_client(*, api_key: str | None) -> None:
+        pytest.fail("default triage must not need an Anthropic client")
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/v1/responses"
+        assert json.loads(request.content)["model"] == "gpt-6.1-sol"
+        answer = Triage(affects_foreigners=True, confidence=0.9, rationale="Projekt")
+        return httpx.Response(
+            200,
+            json={
+                "status": "completed",
+                "output": [
+                    {
+                        "type": "message",
+                        "content": [{"type": "output_text", "text": answer.model_dump_json()}],
+                    }
+                ],
+            },
+        )
+
+    monkeypatch.setattr("lexinform.container.anthropic.Anthropic", unexpected_anthropic_client)
+    c = make_container(True)
+    ctx = TriageContext(
+        number="3039",
+        title="Projekt",
+        description=None,
+        applicant_type=ApplicantType.DEPUTIES,
+        excerpts="Art. 1.",
+        text_chars=26_000,
+    )
+
+    with openai.OpenAI(
+        api_key="test-key", http_client=httpx.Client(transport=httpx.MockTransport(handle))
+    ) as client:
+        monkeypatch.setattr("lexinform.container.openai.OpenAI", lambda api_key: client)
+        record = c.analyzer().triage(ctx)
+
+    assert record.model == "gpt-6.1-sol" and record.triage.rationale == "Projekt"
 
 
 def test_secondary_batch_options_keep_each_call_model_and_selected_kinds(

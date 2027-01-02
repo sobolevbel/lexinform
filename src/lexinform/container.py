@@ -369,9 +369,6 @@ class Container:
         )
 
     def _llm_backend(self, model: str) -> AnthropicAnalyzer | OpenAiAnalyzer:
-        """One of the four non-triage capabilities, built for whichever model its own setting
-        names. A `claude-` name is the one-setting way back to Claude for that capability alone —
-        every other capability keeps whatever it was already routed to."""
         if provider_of(model) == "anthropic":
             return AnthropicAnalyzer(
                 anthropic.Anthropic(api_key=self.settings.anthropic_api_key),
@@ -393,18 +390,14 @@ class Container:
     def analyzer(self) -> LlmAnalyzer:
         if self.llm is not None:
             return self.llm
-        triage = AnthropicAnalyzer(
-            anthropic.Anthropic(api_key=self.settings.anthropic_api_key),
-            triage_model=self.settings.llm_triage_model or None,
-            output_language=self.settings.output_language,
-            clock=self.clock.now,
-        )
         return HybridAnalyzer(
             analysis=self._llm_backend(self.settings.llm_analysis_model),
             amendments=self._llm_backend(self.settings.llm_amendments_model),
             supplement=self._llm_backend(self.settings.llm_supplement_model),
             joint=self._llm_backend(self.settings.llm_joint_model),
-            triage=triage,
+            triage=self._llm_backend(
+                self.settings.llm_triage_model or self.settings.llm_analysis_model
+            ),
         )
 
     def batch_backend(self) -> BatchBackend:

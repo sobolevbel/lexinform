@@ -4,6 +4,14 @@ Extracted from `CLAUDE.md` on 2026-09-14: the price of a run, the guard rails an
 behind them. Read it when changing `AnalysisService`, `pricing.py`,
 `sections.excerpts`/`TextBudget` or any cost setting.
 
+## Синхронный триаж и проверка правок
+
+Триаж по текстовым фрагментам и первым страницам сканов, а также проверка существенности
+правок по умолчанию используют `gpt-6.1-sol` через OpenAI Responses API. Приложение берёт
+`LEXINFORM_LLM_OPENAI_EFFORT` (по умолчанию `medium`) и учитывает токены рассуждения в лимите
+выхода. Стандартный тариф составляет $2 за миллион входных токенов и $10 за миллион выходных
+токенов. Стоимость ниже по странице измерялась на прежних моделях. [Тариф GPT-6.1 Sol](https://developers.openai.com/api/docs/models/gpt-6.1-sol)
+
 ## Terra и Sol: калибровка 29 октября 2026
 
 [Отчёт](reviews/2026-10-29-terra-sol-evaluation.md): по профилю production Sol `medium` для всех

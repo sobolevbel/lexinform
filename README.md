@@ -272,7 +272,8 @@ the SQL dump in a checked-out Git state worktree and `LEXINFORM_LLM_BATCH_STATE_
 `state`). The daily workflow sets these and checkpoints state before sending work to the provider.
 Persistent local SQLite installations may leave the checkpoint path unset.
 
-Environment variables or `.env`. `ANTHROPIC_API_KEY` is read by the SDK.
+Settings come from environment variables or `.env`. The default models use `OPENAI_API_KEY`.
+`ANTHROPIC_API_KEY` is optional and serves configured Claude models and existing Anthropic batches.
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -287,7 +288,7 @@ Environment variables or `.env`. `ANTHROPIC_API_KEY` is read by the SDK.
 | `LEXINFORM_LLM_ANALYSIS_OVERFLOW_MODEL` | `gpt-6.1-sol` | Batch analysis above the primary input ceiling or after an API context rejection; uses this model's batch price for the cost guard |
 | `LEXINFORM_LLM_AMENDMENTS_MODEL` / `_SUPPLEMENT_MODEL` / `_JOINT_MODEL` | `gpt-6.1-sol` | Models for amendment summaries, filed-document digests, joint comparisons and card names |
 | `LEXINFORM_LLM_EFFORT` / `_LLM_MAX_TOKENS` | `medium` / `4000` | Claude's effort and output cap (`_LLM_OPENAI_EFFORT` / `_LLM_OPENAI_MAX_TOKENS` for GPT) |
-| `LEXINFORM_LLM_TRIAGE_MODEL` | `claude-sonnet-5` | Model for the cheap first pass on excerpts (`""` disables it) |
+| `LEXINFORM_LLM_TRIAGE_MODEL` | `gpt-6.1-sol` | Model for first-pass screening of excerpts or scan pages and for change review. An empty value skips screening and uses the analysis model for change review |
 | `LEXINFORM_TRIAGE_MIN_CHARS` / `_TRIAGE_MIN_CONFIDENCE` | `20000` / `0.8` | Texts shorter than this skip the triage; confidence a rejection needs |
 | `LEXINFORM_OUTPUT_LANGUAGE` | `ru` | `ru` or `en` (add more in `i18n.py`) |
 | `LEXINFORM_READER_ATTENTION` | `shadow` | `off`: legacy; `shadow`: save event assessments; `on`: attention labels, routing and complete digest parts |
